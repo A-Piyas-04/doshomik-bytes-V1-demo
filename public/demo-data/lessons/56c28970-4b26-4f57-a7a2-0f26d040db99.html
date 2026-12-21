@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who attends to whom</title>
+<style>
+:root,[data-theme="light"]{--bg:#F4F7F8;--surface:#FFFFFF;--elevated:#E9EFF1;--border:#DCE3E6;--divider:#E8EDEF;--text:#151820;--text2:#4A4F58;--text3:#66707A;--accent:#0B7A8C;--on-accent:#FFFFFF;--accent-wash:#DDF1F3;--mint:#2BB3C0;--gold:#EBA10A;--gold-wash:#FFF3D6;--gold-text:#8A5A00;--danger:#D33A40}
+[data-theme="dark"]{--bg:#151820;--surface:#1D2229;--elevated:#272D35;--border:#2F3640;--divider:#252B33;--text:#EEF2F4;--text2:#AAB4BB;--text3:#8D979F;--accent:#2BB3C0;--on-accent:#151820;--accent-wash:rgba(43,179,192,0.16);--mint:#2BB3C0;--gold:#EBA10A;--gold-wash:rgba(235,161,10,0.16);--gold-text:#F5C96B;--danger:#EF5A5F}
+:root{--ink:#151820;--track:var(--border);--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;padding:8px 16px 24px;background:var(--bg);color:var(--text);font:400 15px/1.45 var(--sans);-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:pointer;-webkit-user-select:none;user-select:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.blk{background:var(--surface);border:1px solid var(--border);border-radius:12px}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px 6px;padding:12px 11px}
+.chip{position:relative;min-height:44px;min-width:44px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:15.5px;font-weight:600;color:var(--text);overflow:hidden;isolation:isolate}
+.chip .f{position:absolute;inset:0;background:var(--mint);opacity:0;z-index:-1;transition:opacity .2s ease-out}
+.chip.strong{color:var(--ink)}
+.chip[aria-pressed="true"]{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.chip:focus-visible{outline-offset:3px}
+
+.top{padding:10px 14px 12px;border-top:1px solid var(--divider)}
+.top h2{margin:0 0 4px;font-size:14px;font-weight:600;color:var(--text2)}
+.top h2 b{color:var(--gold-text);font-weight:700}
+.top ol{list-style:none;margin:0;padding:0}
+.top li{display:grid;grid-template-columns:78px 1fr 58px;align-items:center;gap:10px;min-height:32px}
+.top .w{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .bar{height:10px;border-radius:3px;background:var(--track);overflow:hidden}
+.top .bar i{display:block;height:100%;border-radius:3px;background:var(--mint);transition:width .2s ease-out}
+.top .pc{text-align:right;font-size:17px;font-weight:700}
+
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;margin-top:12px;padding:8px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface);text-align:left}
+.sw .l{display:flex;flex-direction:column}
+.sw .l b{font-size:15px;font-weight:700}
+.sw .l span{font-size:12px;color:var(--text2)}
+.swt{position:relative;flex:none;width:48px;height:28px;border-radius:8px;background:var(--track);transition:background .15s}
+.swt::after{content:"";position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:5px;background:var(--text3);transition:transform .15s,background .15s}
+.sw[aria-checked="true"] .swt{background:var(--accent)}
+.sw[aria-checked="true"] .swt::after{transform:translateX(20px);background:var(--on-accent)}
+
+.live{margin:10px 2px 0;font-size:14px;line-height:1.45;color:var(--text2);min-height:41px}
+.live b{color:var(--text);font-weight:700}
+.note{margin:8px 2px 0;font-size:12px;line-height:1.4;color:var(--text3)}
+@media (prefers-reduced-motion: reduce){.chip .f,.top .bar i,.swt,.swt::after{transition:none}}
+/* paper: written by demo/boards/paper.mts */
+:root,[data-theme="light"]{--edge:#151820;--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .42 0 0 0 0 .46 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .1 0 0 0 0 .13 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.06'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E")}
+[data-theme="dark"]{--edge:#C9D3D8;--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.05'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E")}
+.blk{background-color:var(--surface);background-image:var(--grain);background-size:240px 240px;border:2px solid var(--edge);border-radius:6px}
+.chip,.sw{border-color:var(--edge)}
+/* /paper */
+</style>
+</head>
+<body>
+
+<section class="blk">
+  <div class="chips" id="chips" role="group" aria-label="Words of the sentence. Tap one to make it the query."></div>
+  <div class="top">
+    <h2 id="qhead"></h2>
+    <ol id="list" aria-live="polite"></ol>
+  </div>
+</section>
+
+<button type="button" class="sw" id="sw" role="switch" aria-checked="true">
+  <span class="l"><b>Scale by &#8730;d</b><span>d = 8, the size of each key, so &#8730;d &#8776; 2.83</span></span>
+  <span class="swt" aria-hidden="true"></span>
+</button>
+<p class="live" id="live" aria-live="polite"></p>
+<p class="note">Weights are illustrative: hand-set scores that show the pattern, not taken from a trained model.</p>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var WORDS = ['The', 'animal', 'didn’t', 'cross', 'the', 'street', 'because', 'it', 'was', 'tired'];
+  /* Scaled scores q·k / √d for each query (row) against each key (column). */
+  var S = [
+    [1.2, 2.2, 0.1, 0.2, 0.3, 0.4, 0.0, 0.3, 0.0, 0.1],
+    [1.4, 1.6, 0.6, 0.8, 0.1, 0.3, 0.2, 1.0, 0.5, 1.2],
+    [0.2, 1.4, 1.0, 2.0, 0.1, 0.4, 0.5, 0.3, 0.6, 0.2],
+    [0.1, 1.6, 1.3, 1.0, 0.6, 2.0, 0.3, 0.2, 0.1, 0.2],
+    [0.4, 0.2, 0.0, 0.6, 1.0, 2.3, 0.1, 0.1, 0.0, 0.1],
+    [0.2, 0.5, 0.4, 1.9, 1.5, 1.3, 0.3, 0.4, 0.1, 0.2],
+    [0.0, 0.6, 1.2, 1.1, 0.1, 0.3, 0.9, 0.8, 0.9, 1.6],
+    [0.2, 2.6, 0.0, 0.3, 0.0, 1.1, 0.4, 0.7, 0.5, 0.9],
+    [0.1, 0.9, 0.3, 0.2, 0.0, 0.2, 0.6, 1.7, 0.8, 2.0],
+    [0.1, 2.1, 0.4, 0.3, 0.0, 0.3, 0.8, 2.0, 1.3, 0.9]
+  ];
+  var SQRT_D = Math.sqrt(8);
+  var query = 7, scaled = true;
+
+  function softmax(z) {
+    var m = Math.max.apply(null, z);
+    var e = z.map(function (v) { return Math.exp(v - m); });
+    var s = e.reduce(function (a, b) { return a + b; }, 0);
+    return e.map(function (v) { return v / s; });
+  }
+  /* switch off scaling = the raw scores, which are √d times bigger */
+  function weights(q, sc) { return softmax(S[q].map(function (v) { return sc ? v : v * SQRT_D; })); }
+  function pct(v) { return Math.round(v * 100) + '%'; }
+  function quote(w) { return '‘' + w + '’'; }
+
+  var chips = WORDS.map(function (w, i) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip';
+    b.innerHTML = '<span class="f"></span>' + w;
+    b.addEventListener('click', function () { query = i; render(); });
+    $('chips').appendChild(b);
+    return b;
+  });
+
+  function render() {
+    var p = weights(query, scaled);
+    chips.forEach(function (c, i) {
+      var a = p[i];
+      c.firstChild.style.opacity = a.toFixed(3);
+      c.classList.toggle('strong', a > 0.72);
+      c.setAttribute('aria-pressed', i === query ? 'true' : 'false');
+      c.setAttribute('aria-label', WORDS[i] + (i === query ? ', query' : '') + ', ' + pct(a));
+    });
+
+    var order = p.map(function (v, i) { return i; }).sort(function (a, b) { return p[b] - p[a]; });
+    $('qhead').innerHTML = '<b>' + quote(WORDS[query]) + '</b> attends most to';
+    $('list').innerHTML = order.slice(0, 3).map(function (i) {
+      return '<li><span class="w">' + WORDS[i] + '</span><span class="bar"><i style="width:' + (p[i] * 100).toFixed(1) +
+        '%"></i></span><span class="pc mono">' + pct(p[i]) + '</span></li>';
+    }).join('');
+
+    var t = order[0], other = weights(query, !scaled)[t];
+    $('live').innerHTML = scaled
+      ? 'Scores are divided by &#8730;8 before softmax, so the weights stay spread: ' + quote(WORDS[t]) + ' gets <b>' + pct(p[t]) +
+        '</b>. Unscaled it would get ' + pct(other) + '.'
+      : 'No division, so the scores are 2.83 times bigger and softmax turns sharp: ' + quote(WORDS[t]) + ' gets <b>' + pct(p[t]) +
+        '</b> instead of ' + pct(other) + '.';
+    $('sw').setAttribute('aria-checked', scaled ? 'true' : 'false');
+  }
+
+  $('sw').addEventListener('click', function () { scaled = !scaled; render(); });
+  render();
+})();
+</script>
+</body>
+</html>

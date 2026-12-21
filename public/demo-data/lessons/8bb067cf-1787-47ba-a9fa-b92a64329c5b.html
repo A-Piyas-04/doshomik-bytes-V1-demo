@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Random forests, in numbers</title>
+<style>
+/* The board kit: one sheet of paper per worked example (demo/boards/README.md).
+   Built into every board page by build.mts; edit here, never in demo/artifacts/board-*.html. */
+
+:root{
+--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace;
+--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Noto Serif",serif;
+--math:"Cambria Math","STIX Two Math","STIX Two Text","Latin Modern Math","Iowan Old Style","Palatino Linotype",Georgia,"Noto Serif",serif;
+}
+:root,[data-theme="light"]{
+--bg:#F4F7F8;--text:#151820;--text2:#4A4F58;--text3:#686D74;
+--accent:#0B7A8C;--on-accent:#FFFFFF;--accent-wash:#DDF1F3;--mint:#2BB3C0;
+--gold:#EBA10A;--gold-text:#8A5A00;--mark:rgba(235,161,10,.42);
+--danger:#D33A40;--danger-wash:#FBE4E4;
+--paper:#FFFFFF;--edge:#151820;--rule:rgba(11,122,140,.065);--hair:rgba(21,24,32,.16);
+--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .42 0 0 0 0 .46 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .1 0 0 0 0 .13 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.06'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E");
+}
+[data-theme="dark"]{
+--bg:#151820;--text:#EEF2F4;--text2:#AAB4BB;--text3:#8D979F;
+--accent:#2BB3C0;--on-accent:#151820;--accent-wash:rgba(43,179,192,.18);--mint:#2BB3C0;
+--gold:#EBA10A;--gold-text:#F5C96B;--mark:rgba(235,161,10,.34);
+--danger:#EF5A5F;--danger-wash:rgba(239,90,95,.16);
+--paper:#1F232B;--edge:#C9D3D8;--rule:rgba(238,242,244,.05);--hair:rgba(238,242,244,.18);
+--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.05'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E");
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font:15px/1.5 var(--sans);padding:10px 14px 24px}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.m{font-family:var(--mono)}
+b,strong{font-weight:700}
+
+/* The sheet: white paper with a grain, faint graph rules for the maths, a solid ink edge. */
+.sheet{
+  background-color:var(--paper);
+  background-image:var(--grain),linear-gradient(var(--rule) 1px,transparent 1px),linear-gradient(90deg,var(--rule) 1px,transparent 1px);
+  background-size:240px 240px,24px 24px,24px 24px;
+  background-position:0 0,-1px 11px,9px -1px;
+  border:2px solid var(--edge);border-radius:6px;
+  padding:20px 18px 22px;
+}
+/* Narrow phones: give the width to the content, so figures and their labels keep their size. */
+@media (max-width:370px){body{padding:8px 8px 20px}.sheet{padding:18px 13px 20px}}
+
+/* The opening question, in the lesson's serif. */
+.hook{font:600 21px/1.3 var(--serif);letter-spacing:-.005em;text-wrap:balance}
+.lede{margin-top:8px;color:var(--text2);font-size:15px}
+
+/* A part of the sheet: a dashed fold line and a numbered heading. */
+.part{margin-top:22px;padding-top:18px;border-top:1.5px dashed var(--hair)}
+.part>h2{display:flex;align-items:baseline;gap:10px;margin-bottom:14px;font:700 12px/1.2 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.part>h2 span{color:var(--text3);font-weight:600}
+
+/* Display maths. Variables italic, numbers and operators upright, like a textbook. */
+.eq{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px .3em;padding:4px 0 2px;font:400 25px/1.3 var(--math);color:var(--text)}
+.eq.sm{font-size:21px}
+.eq.xs{font-size:18px}
+.eq.left{justify-content:flex-start}
+.v{font-style:italic;padding-right:.05em}
+.fn{font-style:normal}
+.op{color:var(--text2);padding:0 .02em}
+.eq sub,.eq sup,.math sub,.math sup{font-size:.62em;line-height:0}
+.eq sub{vertical-align:-.3em}
+.eq sup{vertical-align:.62em}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;font-size:.88em;line-height:1.2}
+.frac>:first-child{padding:0 .22em .1em;border-bottom:1.5px solid currentColor;align-self:stretch;text-align:center}
+.frac>:last-child{padding:.1em .22em 0}
+.big{font-size:1.35em;line-height:1}
+.lim{display:inline-flex;flex-direction:column;align-items:center;line-height:1;vertical-align:middle}
+.lim small{font-size:.5em;font-style:italic}
+.paren{font-size:1.25em;font-weight:300;line-height:1}
+/* A small matrix in brackets: <span class="mat"><span>5</span><span>2</span><span>2</span><span>2</span></span>; add style="--cols:3" for three columns. */
+.mat{display:inline-grid;grid-template-columns:repeat(var(--cols,2),auto);gap:0 .8em;padding:.08em .45em;border-left:1.5px solid currentColor;border-right:1.5px solid currentColor;border-radius:4px;line-height:1.3;text-align:center;vertical-align:middle}
+/* inline maths inside a sentence */
+.math{font-family:var(--math);font-size:1.12em;white-space:nowrap}
+
+/* An annotated term: the term, an underbrace, and what it means. */
+/* The brace and label hang outside the term's box (negative margin), so annotated and plain terms
+   share one line; the equation pads itself to make room for them. */
+.ann{--ann:31px;display:inline-flex;flex-direction:column;align-items:center;margin-bottom:calc(-1 * var(--ann))}
+.eq:has(.ann:not(.over)){padding-bottom:35px}
+.eq:has(.ann.over){padding-top:35px}
+.ann>.br{align-self:stretch;height:7px;margin:4px 2px 0;border:1.5px solid var(--accent);border-top:0;border-radius:0 0 5px 5px}
+.ann>.l{margin-top:5px;font:600 12px/1.25 var(--sans);font-style:normal;color:var(--accent);text-align:center;white-space:nowrap}
+.ann.over{flex-direction:column-reverse;margin-bottom:0;margin-top:calc(-1 * var(--ann))}
+.ann.over>.br{margin:0 2px 4px;border:1.5px solid var(--accent);border-bottom:0;border-radius:5px 5px 0 0}
+.ann.over>.l{margin:0 0 5px}
+/* Two-line labels: <div class="eq two">. */
+.eq.two .ann{--ann:46px}
+.eq.two:has(.ann:not(.over)){padding-bottom:50px}
+.eq.two:has(.ann.over){padding-top:50px}
+.ann>:first-child{min-width:1.2em;text-align:center}
+.ann.g>.br{border-color:var(--gold)}
+.ann.g>.l{color:var(--gold-text)}
+.ann.g>:first-child{color:var(--gold-text)}
+
+/* "where" list under an equation: symbol, meaning. */
+.where{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;align-items:baseline;margin-top:16px;font-size:14.5px;line-height:1.4}
+.where dt{font:italic 18px/1.2 var(--math);color:var(--accent);text-align:right;white-space:nowrap}
+.where dt.up{font-style:normal}
+.where sub,.where sup{font-size:.62em;line-height:0}
+.where sub{vertical-align:-.3em}
+.where sup{vertical-align:.6em}
+.where dd{color:var(--text2)}
+
+/* Worked steps, numbered on a dotted line. Revealed one at a time when the list has data-steps. */
+.steps{list-style:none}
+.steps>li{position:relative;padding:0 0 18px 40px}
+.steps>li::before{counter-increment:step;content:counter(step);position:absolute;left:0;top:0;width:28px;height:28px;border:2px solid var(--edge);border-radius:50%;background:var(--paper);font:700 13px/24px var(--mono);text-align:center;color:var(--text)}
+.steps>li::after{content:"";position:absolute;left:13px;top:31px;bottom:3px;border-left:2px dotted var(--hair)}
+.steps>li:last-child{padding-bottom:4px}
+.steps>li:last-child::after{display:none}
+.steps{counter-reset:step}
+.say{display:block;min-height:28px;padding-top:2px;font-weight:650;font-size:15.5px;line-height:1.4}
+.calc{display:block;margin-top:6px;font:15px/1.6 var(--mono);color:var(--text)}
+.calc .op{font-family:var(--mono)}
+/* A plain-words line under a calculation, quiet (note) or in body ink (words):
+   <span class="calc note">Negative: the loss falls.</span> */
+.calc.note,.calc.words{margin-top:2px;font-family:var(--sans);font-size:14px}
+.calc.note{color:var(--text3)}
+.dim{color:var(--text3)}
+.steps>li.in{animation:write .32s ease-out both}
+@keyframes write{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.steps>li.in{animation:none}}
+
+/* A small table of numbers worked out (no outer box: rules only). */
+.tbl{width:100%;border-collapse:collapse;margin-top:8px;font:14.5px/1.4 var(--mono)}
+.tbl th{padding:0 6px 6px 0;font:600 12px/1.2 var(--sans);color:var(--text3);text-align:right;border-bottom:1.5px solid var(--edge)}
+.tbl td{padding:6px 6px 6px 0;text-align:right;border-bottom:1px solid var(--hair);white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .k{font-family:var(--sans);font-weight:600}
+
+/* The next-step button sits at the end of the dotted line. */
+.next{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;margin-top:6px;border:0;border-radius:8px;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:15.5px}
+.next span{font:600 13px var(--mono);opacity:.8}
+.next:active{opacity:.85}
+
+/* The answer: boxed in gold, as on an exam sheet; a key phrase gets a highlighter stroke. */
+.boxed{display:inline-block;padding:1px 9px;border:2px solid var(--gold);border-radius:4px;font-weight:700;color:var(--text)}
+.mark{box-shadow:inset 0 -.48em 0 var(--mark);padding:0 .08em}
+.gold{color:var(--gold-text)}
+.teal{color:var(--accent)}
+.bad{color:var(--danger)}
+
+/* Figures: drawn in ink and teal on the paper, gold for the one thing to notice. */
+.fig{margin-top:10px}
+.fig svg{display:block;width:100%;height:auto;overflow:visible}
+.fig figcaption{margin-top:8px;font-size:13.5px;line-height:1.4;color:var(--text2)}
+/* Font set on the svg, not on text, so a text class on a <g> reaches every label inside it. */
+svg{font-family:var(--sans);font-size:12px}
+svg text{fill:var(--text2)}
+svg .t-b,svg .t-b text{fill:var(--text);font-weight:700}
+svg .t-m,svg .t-m text{font-family:var(--mono)}
+svg .t-a,svg .t-a text{fill:var(--accent);font-weight:600}
+svg .t-g,svg .t-g text{fill:var(--gold-text);font-weight:700}
+svg .t-r,svg .t-r text{fill:var(--danger);font-weight:700}
+svg .ink{stroke:var(--text);fill:none;stroke-width:2}
+svg .axis{stroke:var(--text3);fill:none;stroke-width:1.5}
+svg .grid{stroke:var(--hair);fill:none;stroke-width:1}
+svg .line{stroke:var(--accent);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+svg .line-g{stroke:var(--gold);fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+svg .line-r{stroke:var(--danger);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+svg .dash{stroke-dasharray:4 4}
+svg .f-a{fill:var(--accent)}
+svg .f-m{fill:var(--mint)}
+svg .f-g{fill:var(--gold)}
+svg .f-r{fill:var(--danger)}
+svg .f-ink{fill:var(--text)}
+svg .f-p{fill:var(--paper)}
+svg .f-w{fill:var(--accent-wash)}
+svg .o-ink{stroke:var(--text);stroke-width:2}
+svg .o-a{stroke:var(--accent);stroke-width:2}
+svg .o-g{stroke:var(--gold);stroke-width:2.5}
+
+/* Short facts worth noticing: a symbol or number on the left, the fact on the right. */
+.facts{list-style:none;display:grid;gap:12px}
+.facts li{display:grid;grid-template-columns:76px 1fr;gap:12px;align-items:baseline}
+.facts .lhs{font:400 18px/1.3 var(--math);color:var(--accent);text-align:right;white-space:nowrap}
+.facts .lhs.m{font:600 14px/1.5 var(--mono)}
+.facts .lhs.bad{color:var(--danger)}
+.facts .lhs.gold{color:var(--gold-text)}
+.facts p{font-size:15px;line-height:1.45}
+
+/* The whole idea in one line, under a solid rule. */
+.oneline{margin-top:24px;padding-top:16px;border-top:2px solid var(--edge);font:600 17.5px/1.42 var(--serif)}
+
+/* Check yourself: tap one; it locks, shows the right one and says why. */
+.check .q{font-weight:650;font-size:16px;line-height:1.4}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.opts.col{grid-template-columns:1fr}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:8px 12px;border:1.5px solid var(--edge);border-radius:8px;background:var(--paper);font-weight:600;font-size:15px;line-height:1.3;text-align:left}
+.opt.m{font-family:var(--mono)}
+.opt::after{flex:none;font:700 16px var(--sans)}
+.opt.right{border-color:var(--accent);background:var(--accent-wash);color:var(--accent)}
+.opt.right::after{content:"\2713"}
+.opt.wrong{border-color:var(--danger);background:var(--danger-wash);color:var(--danger)}
+.opt.wrong::after{content:"\2715"}
+.opt.off{opacity:.5}
+.opt:disabled{cursor:default}
+.why{margin-top:12px;font-size:15px;line-height:1.45}
+.why b{margin-right:4px}
+.why .right{color:var(--accent)}
+.why .wrong{color:var(--danger)}
+
+</style>
+</head>
+<body>
+<main class="sheet">
+<p class="hook">One tree is right 70% of the time. How often is a vote of 101 such trees right?</p>
+<p class="lede">A random forest grows many trees, each on its own random slice of the data, and lets them vote.</p>
+
+<section class="part">
+  <h2><span>01</span>The rule</h2>
+  <div class="eq" role="math" aria-label="share equals 1 over B times the sum over trees b of T b of x">
+    <span class="fn">share</span>
+    <span class="op">=</span>
+    <span class="ann"><span class="frac"><span>1</span><span class="v">B</span></span><span class="br"></span><span class="l">average</span></span>
+    <span class="ann"><span><span class="lim"><span class="big">&Sigma;</span><small>b</small></span> <span class="v">T</span><sub class="v">b</sub>(<span class="v">x</span>)</span><span class="br"></span><span class="l">trees saying spam</span></span>
+  </div>
+  <dl class="where">
+    <dt>T<sub>b</sub>(x)</dt><dd>tree <span class="math v">b</span>&rsquo;s vote on email <span class="math v">x</span>: 1 for spam, 0 for not</dd>
+    <dt>B</dt><dd>the number of trees in the forest</dd>
+    <dt class="up">share</dt><dd>above 0.5, the forest says spam. 71 of 100 trees gives 0.71.</dd>
+  </dl>
+  <p style="margin-top:14px">Two random choices make the trees differ:</p>
+  <dl class="where" style="margin-top:8px">
+    <dt>n</dt><dd>each tree draws <span class="math v">n</span> rows at random, with replacement, from the <span class="math v">n</span> it has</dd>
+    <dt class="up">&radic;<span class="v">p</span></dt><dd>each split may try only <span class="math">&radic;<span class="v">p</span></span> of the <span class="math v">p</span> features, picked at random</dd>
+  </dl>
+</section>
+
+<section class="part">
+  <h2><span>02</span>Work it through</h2>
+  <p style="margin-bottom:14px">The forest trains on 1,000 emails with 16 features each.</p>
+  <ol class="steps" data-steps id="work">
+    <li>
+      <span class="say">Draw 1,000 rows, with replacement</span>
+      <span class="calc" style="font-family:var(--sans);font-size:14px;color:var(--text2)">One draw misses a given email with chance 999 in 1,000. Missing it all 1,000 times:</span>
+      <span class="calc">(1 &minus; 1/1,000)<sup>1,000</sup> = <b>0.368</b></span>
+    </li>
+    <li>
+      <span class="say">So each tree sees about 63% of the emails</span>
+      <span class="calc">1 &minus; 0.368 = <b>0.632</b></span>
+      <span class="calc note">The 37% it never saw can test it for free.</span>
+    </li>
+    <li>
+      <span class="say">Each split picks from a few features</span>
+      <span class="calc">&radic;16 = <b>4</b> of the 16, at random</span>
+      <span class="calc note">A fresh 4 at every split.</span>
+    </li>
+    <li>
+      <span class="say">Five trees vote, each right 70% of the time</span>
+      <span class="calc" style="font-family:var(--sans);font-size:14px;color:var(--text2)">If their mistakes are independent, the vote is right when 3 or more trees are.</span>
+      <table class="tbl" aria-label="Chance that exactly 3, 4 or 5 of 5 trees are right">
+        <tr><th>right</th><th>how</th><th>chance</th></tr>
+        <tr><td>3</td><td>10 &times; 0.7<sup>3</sup> &times; 0.3<sup>2</sup></td><td>0.309</td></tr>
+        <tr><td>4</td><td>5 &times; 0.7<sup>4</sup> &times; 0.3</td><td>0.360</td></tr>
+        <tr><td>5</td><td>0.7<sup>5</sup></td><td>0.168</td></tr>
+      </table>
+      <span class="calc">3, 4 or 5 right: <b>0.837</b></span>
+      <span class="calc note">10 is the number of ways to pick which 3 trees are right.</span>
+    </li>
+    <li>
+      <span class="say">More trees, a surer vote</span>
+      <figure class="fig">
+        <svg viewBox="0 0 280 156" role="img" aria-label="Bars of how often the majority vote is right: 1 tree 70 percent, 5 trees 83.7 percent, 25 trees 98.3 percent, 101 trees 99.999 percent.">
+          <text x="0" y="23" class="t-b">1 tree</text>
+          <rect x="74" y="8" width="98" height="20" rx="2" class="f-a"/>
+          <text x="222" y="23" class="t-b t-m">70%</text>
+          <text x="0" y="59" class="t-b">5 trees</text>
+          <rect x="74" y="44" width="117.2" height="20" rx="2" class="f-a"/>
+          <text x="222" y="59" class="t-b t-m">83.7%</text>
+          <text x="0" y="95" class="t-b">25 trees</text>
+          <rect x="74" y="80" width="137.6" height="20" rx="2" class="f-a"/>
+          <text x="222" y="95" class="t-b t-m">98.3%</text>
+          <text x="0" y="131" class="t-b">101 trees</text>
+          <rect x="74" y="116" width="140" height="20" rx="2" class="f-g"/>
+          <text x="222" y="131" class="t-g t-m">99.999%</text>
+          <line x1="74" y1="2" x2="74" y2="142" class="axis"/>
+          <line x1="214" y1="2" x2="214" y2="142" class="axis dash"/>
+          <text x="214" y="155" text-anchor="middle" class="t-m">100%</text>
+          <text x="74" y="155" text-anchor="middle" class="t-m">0</text>
+        </svg>
+      </figure>
+      <span class="calc">101 trees right: <span class="boxed">99.999%</span></span>
+      <span class="calc note">Wrong about once in 77,000 emails.</span>
+    </li>
+  </ol>
+</section>
+
+<section class="part" data-after="work">
+  <h2><span>03</span>The catch</h2>
+  <p>That 99.999% assumes the trees make independent mistakes. Trees grown on the same data share the same blind spots.</p>
+  <table class="tbl" style="margin-top:12px" aria-label="Vote of 101 trees when mistakes are independent or identical">
+    <tr><th>the trees&rsquo; mistakes are</th><th>101 trees right</th></tr>
+    <tr><td class="k">independent</td><td>99.999%</td></tr>
+    <tr><td class="k bad">identical</td><td class="bad">70%</td></tr>
+  </table>
+  <p style="margin:14px 0 12px">Real forests land in between. The two random choices push them towards independent:</p>
+  <ul class="facts">
+    <li><span class="lhs m">63%</span><p>Each tree learns from a different 63% of the emails, so each meets different flukes.</p></li>
+    <li><span class="lhs m">4 of 16</span><p>A strong clue like &ldquo;free&rdquo; is on offer at only 1 split in 4, so it cannot top every tree.</p></li>
+  </ul>
+  <p class="oneline">A forest is many trees on random rows and random features, voting. <span class="mark">The vote only helps as far as their mistakes differ.</span></p>
+</section>
+
+<section class="part check" data-after="work">
+  <h2><span>04</span>Check yourself</h2>
+  <p class="q">101 trees, each right 70% of the time, are exact copies of one another. How often is their vote right?</p>
+  <div class="opts">
+    <button type="button" class="opt m" data-right>70%</button>
+    <button type="button" class="opt m">99.999%</button>
+    <button type="button" class="opt m">98.3%</button>
+    <button type="button" class="opt m">83.7%</button>
+  </div>
+  <p class="why"><b class="verdict"></b>Copies always vote the same way, so the vote is just one tree&rsquo;s answer. A crowd only helps when its mistakes differ.</p>
+</section>
+</main>
+<script>
+// The board kit's behaviour (demo/boards/README.md): worked steps one tap at a time, and the
+// check-yourself question. No network, no storage; the page works the same every time it opens.
+(function () {
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // <ol class="steps" data-steps>: the first step shows, a button under it reveals the rest. Elements
+  // with data-after="<list id>" appear once the last step is out.
+  Array.prototype.forEach.call(document.querySelectorAll('ol[data-steps]'), function (list) {
+    var items = Array.prototype.slice.call(list.children);
+    if (items.length < 2) return;
+    var after = list.id ? Array.prototype.slice.call(document.querySelectorAll('[data-after="' + list.id + '"]')) : [];
+    var shown = 1;
+    items.forEach(function (li, i) { if (i > 0) li.hidden = true; });
+    after.forEach(function (el) { el.hidden = true; });
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'next';
+    var live = document.createElement('p');
+    live.setAttribute('aria-live', 'polite');
+    live.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)';
+    function label() {
+      button.innerHTML = 'Next step <span>' + (shown + 1) + ' of ' + items.length + '</span>';
+    }
+    label();
+    list.parentNode.insertBefore(button, list.nextSibling);
+    list.parentNode.insertBefore(live, button.nextSibling);
+    button.addEventListener('click', function () {
+      var li = items[shown++];
+      li.hidden = false;
+      if (!reduce) li.classList.add('in');
+      live.textContent = 'Step ' + shown + ': ' + (li.querySelector('.say') || li).textContent;
+      if (shown >= items.length) {
+        button.remove();
+        after.forEach(function (el) { el.hidden = false; });
+      } else {
+        label();
+      }
+    });
+  });
+
+  // <div class="check">: options are .opt buttons, the right one has data-right; .why explains.
+  Array.prototype.forEach.call(document.querySelectorAll('.check'), function (box) {
+    var options = box.querySelectorAll('.opt');
+    var why = box.querySelector('.why');
+    if (why) {
+      why.hidden = true;
+      why.setAttribute('aria-live', 'polite');
+    }
+    Array.prototype.forEach.call(options, function (option) {
+      option.addEventListener('click', function () {
+        var right = option.hasAttribute('data-right');
+        Array.prototype.forEach.call(options, function (other) {
+          other.disabled = true;
+          if (other.hasAttribute('data-right')) other.classList.add('right');
+          else if (other !== option) other.classList.add('off');
+        });
+        if (!right) option.classList.add('wrong');
+        if (why) {
+          var verdict = why.querySelector('.verdict');
+          if (verdict) {
+            verdict.textContent = right ? 'Right.' : 'Not quite.';
+            verdict.className = 'verdict ' + (right ? 'right' : 'wrong');
+          }
+          why.hidden = false;
+        }
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

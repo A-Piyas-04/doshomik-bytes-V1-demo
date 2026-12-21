@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pre-training and fine-tuning, in numbers</title>
+<style>
+/* The board kit: one sheet of paper per worked example (demo/boards/README.md).
+   Built into every board page by build.mts; edit here, never in demo/artifacts/board-*.html. */
+
+:root{
+--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace;
+--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Noto Serif",serif;
+--math:"Cambria Math","STIX Two Math","STIX Two Text","Latin Modern Math","Iowan Old Style","Palatino Linotype",Georgia,"Noto Serif",serif;
+}
+:root,[data-theme="light"]{
+--bg:#F4F7F8;--text:#151820;--text2:#4A4F58;--text3:#686D74;
+--accent:#0B7A8C;--on-accent:#FFFFFF;--accent-wash:#DDF1F3;--mint:#2BB3C0;
+--gold:#EBA10A;--gold-text:#8A5A00;--mark:rgba(235,161,10,.42);
+--danger:#D33A40;--danger-wash:#FBE4E4;
+--paper:#FFFFFF;--edge:#151820;--rule:rgba(11,122,140,.065);--hair:rgba(21,24,32,.16);
+--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .42 0 0 0 0 .46 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .1 0 0 0 0 .13 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.06'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E");
+}
+[data-theme="dark"]{
+--bg:#151820;--text:#EEF2F4;--text2:#AAB4BB;--text3:#8D979F;
+--accent:#2BB3C0;--on-accent:#151820;--accent-wash:rgba(43,179,192,.18);--mint:#2BB3C0;
+--gold:#EBA10A;--gold-text:#F5C96B;--mark:rgba(235,161,10,.34);
+--danger:#EF5A5F;--danger-wash:rgba(239,90,95,.16);
+--paper:#1F232B;--edge:#C9D3D8;--rule:rgba(238,242,244,.05);--hair:rgba(238,242,244,.18);
+--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.05'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E");
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font:15px/1.5 var(--sans);padding:10px 14px 24px}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.m{font-family:var(--mono)}
+b,strong{font-weight:700}
+
+/* The sheet: white paper with a grain, faint graph rules for the maths, a solid ink edge. */
+.sheet{
+  background-color:var(--paper);
+  background-image:var(--grain),linear-gradient(var(--rule) 1px,transparent 1px),linear-gradient(90deg,var(--rule) 1px,transparent 1px);
+  background-size:240px 240px,24px 24px,24px 24px;
+  background-position:0 0,-1px 11px,9px -1px;
+  border:2px solid var(--edge);border-radius:6px;
+  padding:20px 18px 22px;
+}
+/* Narrow phones: give the width to the content, so figures and their labels keep their size. */
+@media (max-width:370px){body{padding:8px 8px 20px}.sheet{padding:18px 13px 20px}}
+
+/* The opening question, in the lesson's serif. */
+.hook{font:600 21px/1.3 var(--serif);letter-spacing:-.005em;text-wrap:balance}
+.lede{margin-top:8px;color:var(--text2);font-size:15px}
+
+/* A part of the sheet: a dashed fold line and a numbered heading. */
+.part{margin-top:22px;padding-top:18px;border-top:1.5px dashed var(--hair)}
+.part>h2{display:flex;align-items:baseline;gap:10px;margin-bottom:14px;font:700 12px/1.2 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.part>h2 span{color:var(--text3);font-weight:600}
+
+/* Display maths. Variables italic, numbers and operators upright, like a textbook. */
+.eq{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px .3em;padding:4px 0 2px;font:400 25px/1.3 var(--math);color:var(--text)}
+.eq.sm{font-size:21px}
+.eq.xs{font-size:18px}
+.eq.left{justify-content:flex-start}
+.v{font-style:italic;padding-right:.05em}
+.fn{font-style:normal}
+.op{color:var(--text2);padding:0 .02em}
+.eq sub,.eq sup,.math sub,.math sup{font-size:.62em;line-height:0}
+.eq sub{vertical-align:-.3em}
+.eq sup{vertical-align:.62em}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;font-size:.88em;line-height:1.2}
+.frac>:first-child{padding:0 .22em .1em;border-bottom:1.5px solid currentColor;align-self:stretch;text-align:center}
+.frac>:last-child{padding:.1em .22em 0}
+.big{font-size:1.35em;line-height:1}
+.lim{display:inline-flex;flex-direction:column;align-items:center;line-height:1;vertical-align:middle}
+.lim small{font-size:.5em;font-style:italic}
+.paren{font-size:1.25em;font-weight:300;line-height:1}
+/* A small matrix in brackets: <span class="mat"><span>5</span><span>2</span><span>2</span><span>2</span></span>; add style="--cols:3" for three columns. */
+.mat{display:inline-grid;grid-template-columns:repeat(var(--cols,2),auto);gap:0 .8em;padding:.08em .45em;border-left:1.5px solid currentColor;border-right:1.5px solid currentColor;border-radius:4px;line-height:1.3;text-align:center;vertical-align:middle}
+/* inline maths inside a sentence */
+.math{font-family:var(--math);font-size:1.12em;white-space:nowrap}
+
+/* An annotated term: the term, an underbrace, and what it means. */
+/* The brace and label hang outside the term's box (negative margin), so annotated and plain terms
+   share one line; the equation pads itself to make room for them. */
+.ann{--ann:31px;display:inline-flex;flex-direction:column;align-items:center;margin-bottom:calc(-1 * var(--ann))}
+.eq:has(.ann:not(.over)){padding-bottom:35px}
+.eq:has(.ann.over){padding-top:35px}
+.ann>.br{align-self:stretch;height:7px;margin:4px 2px 0;border:1.5px solid var(--accent);border-top:0;border-radius:0 0 5px 5px}
+.ann>.l{margin-top:5px;font:600 12px/1.25 var(--sans);font-style:normal;color:var(--accent);text-align:center;white-space:nowrap}
+.ann.over{flex-direction:column-reverse;margin-bottom:0;margin-top:calc(-1 * var(--ann))}
+.ann.over>.br{margin:0 2px 4px;border:1.5px solid var(--accent);border-bottom:0;border-radius:5px 5px 0 0}
+.ann.over>.l{margin:0 0 5px}
+/* Two-line labels: <div class="eq two">. */
+.eq.two .ann{--ann:46px}
+.eq.two:has(.ann:not(.over)){padding-bottom:50px}
+.eq.two:has(.ann.over){padding-top:50px}
+.ann>:first-child{min-width:1.2em;text-align:center}
+.ann.g>.br{border-color:var(--gold)}
+.ann.g>.l{color:var(--gold-text)}
+.ann.g>:first-child{color:var(--gold-text)}
+
+/* "where" list under an equation: symbol, meaning. */
+.where{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;align-items:baseline;margin-top:16px;font-size:14.5px;line-height:1.4}
+.where dt{font:italic 18px/1.2 var(--math);color:var(--accent);text-align:right;white-space:nowrap}
+.where dt.up{font-style:normal}
+.where sub,.where sup{font-size:.62em;line-height:0}
+.where sub{vertical-align:-.3em}
+.where sup{vertical-align:.6em}
+.where dd{color:var(--text2)}
+
+/* Worked steps, numbered on a dotted line. Revealed one at a time when the list has data-steps. */
+.steps{list-style:none}
+.steps>li{position:relative;padding:0 0 18px 40px}
+.steps>li::before{counter-increment:step;content:counter(step);position:absolute;left:0;top:0;width:28px;height:28px;border:2px solid var(--edge);border-radius:50%;background:var(--paper);font:700 13px/24px var(--mono);text-align:center;color:var(--text)}
+.steps>li::after{content:"";position:absolute;left:13px;top:31px;bottom:3px;border-left:2px dotted var(--hair)}
+.steps>li:last-child{padding-bottom:4px}
+.steps>li:last-child::after{display:none}
+.steps{counter-reset:step}
+.say{display:block;min-height:28px;padding-top:2px;font-weight:650;font-size:15.5px;line-height:1.4}
+.calc{display:block;margin-top:6px;font:15px/1.6 var(--mono);color:var(--text)}
+.calc .op{font-family:var(--mono)}
+/* A plain-words line under a calculation, quiet (note) or in body ink (words):
+   <span class="calc note">Negative: the loss falls.</span> */
+.calc.note,.calc.words{margin-top:2px;font-family:var(--sans);font-size:14px}
+.calc.note{color:var(--text3)}
+.dim{color:var(--text3)}
+.steps>li.in{animation:write .32s ease-out both}
+@keyframes write{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.steps>li.in{animation:none}}
+
+/* A small table of numbers worked out (no outer box: rules only). */
+.tbl{width:100%;border-collapse:collapse;margin-top:8px;font:14.5px/1.4 var(--mono)}
+.tbl th{padding:0 6px 6px 0;font:600 12px/1.2 var(--sans);color:var(--text3);text-align:right;border-bottom:1.5px solid var(--edge)}
+.tbl td{padding:6px 6px 6px 0;text-align:right;border-bottom:1px solid var(--hair);white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .k{font-family:var(--sans);font-weight:600}
+
+/* The next-step button sits at the end of the dotted line. */
+.next{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;margin-top:6px;border:0;border-radius:8px;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:15.5px}
+.next span{font:600 13px var(--mono);opacity:.8}
+.next:active{opacity:.85}
+
+/* The answer: boxed in gold, as on an exam sheet; a key phrase gets a highlighter stroke. */
+.boxed{display:inline-block;padding:1px 9px;border:2px solid var(--gold);border-radius:4px;font-weight:700;color:var(--text)}
+.mark{box-shadow:inset 0 -.48em 0 var(--mark);padding:0 .08em}
+.gold{color:var(--gold-text)}
+.teal{color:var(--accent)}
+.bad{color:var(--danger)}
+
+/* Figures: drawn in ink and teal on the paper, gold for the one thing to notice. */
+.fig{margin-top:10px}
+.fig svg{display:block;width:100%;height:auto;overflow:visible}
+.fig figcaption{margin-top:8px;font-size:13.5px;line-height:1.4;color:var(--text2)}
+/* Font set on the svg, not on text, so a text class on a <g> reaches every label inside it. */
+svg{font-family:var(--sans);font-size:12px}
+svg text{fill:var(--text2)}
+svg .t-b,svg .t-b text{fill:var(--text);font-weight:700}
+svg .t-m,svg .t-m text{font-family:var(--mono)}
+svg .t-a,svg .t-a text{fill:var(--accent);font-weight:600}
+svg .t-g,svg .t-g text{fill:var(--gold-text);font-weight:700}
+svg .t-r,svg .t-r text{fill:var(--danger);font-weight:700}
+svg .ink{stroke:var(--text);fill:none;stroke-width:2}
+svg .axis{stroke:var(--text3);fill:none;stroke-width:1.5}
+svg .grid{stroke:var(--hair);fill:none;stroke-width:1}
+svg .line{stroke:var(--accent);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+svg .line-g{stroke:var(--gold);fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+svg .line-r{stroke:var(--danger);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+svg .dash{stroke-dasharray:4 4}
+svg .f-a{fill:var(--accent)}
+svg .f-m{fill:var(--mint)}
+svg .f-g{fill:var(--gold)}
+svg .f-r{fill:var(--danger)}
+svg .f-ink{fill:var(--text)}
+svg .f-p{fill:var(--paper)}
+svg .f-w{fill:var(--accent-wash)}
+svg .o-ink{stroke:var(--text);stroke-width:2}
+svg .o-a{stroke:var(--accent);stroke-width:2}
+svg .o-g{stroke:var(--gold);stroke-width:2.5}
+
+/* Short facts worth noticing: a symbol or number on the left, the fact on the right. */
+.facts{list-style:none;display:grid;gap:12px}
+.facts li{display:grid;grid-template-columns:76px 1fr;gap:12px;align-items:baseline}
+.facts .lhs{font:400 18px/1.3 var(--math);color:var(--accent);text-align:right;white-space:nowrap}
+.facts .lhs.m{font:600 14px/1.5 var(--mono)}
+.facts .lhs.bad{color:var(--danger)}
+.facts .lhs.gold{color:var(--gold-text)}
+.facts p{font-size:15px;line-height:1.45}
+
+/* The whole idea in one line, under a solid rule. */
+.oneline{margin-top:24px;padding-top:16px;border-top:2px solid var(--edge);font:600 17.5px/1.42 var(--serif)}
+
+/* Check yourself: tap one; it locks, shows the right one and says why. */
+.check .q{font-weight:650;font-size:16px;line-height:1.4}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.opts.col{grid-template-columns:1fr}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:8px 12px;border:1.5px solid var(--edge);border-radius:8px;background:var(--paper);font-weight:600;font-size:15px;line-height:1.3;text-align:left}
+.opt.m{font-family:var(--mono)}
+.opt::after{flex:none;font:700 16px var(--sans)}
+.opt.right{border-color:var(--accent);background:var(--accent-wash);color:var(--accent)}
+.opt.right::after{content:"\2713"}
+.opt.wrong{border-color:var(--danger);background:var(--danger-wash);color:var(--danger)}
+.opt.wrong::after{content:"\2715"}
+.opt.off{opacity:.5}
+.opt:disabled{cursor:default}
+.why{margin-top:12px;font-size:15px;line-height:1.45}
+.why b{margin-right:4px}
+.why .right{color:var(--accent)}
+.why .wrong{color:var(--danger)}
+
+</style>
+</head>
+<body>
+<main class="sheet">
+<p class="hook">A model reads &ldquo;the cat sat on the ___&rdquo; and guesses the next word. How do you score its guess with one number?</p>
+<p class="lede">Pre-training scores every next-token guess with a loss and lowers it. Fine-tuning reuses the result on a small, labelled task.</p>
+
+<section class="part">
+  <h2><span>01</span>The rule</h2>
+  <div class="eq sm two" role="math" aria-label="loss equals minus log of P of the right token">
+    <span class="fn">loss</span>
+    <span class="op">=</span>
+    <span class="ann"><span><span class="op">&minus;</span><span class="fn">log</span></span><span class="br"></span><span class="l">big when<br>P is small</span></span>
+    <span class="ann"><span><span class="v">P</span>(right token)</span><span class="br"></span><span class="l">the model&rsquo;s chance,<br>between 0 and 1</span></span>
+  </div>
+  <dl class="where">
+    <dt class="up">log</dt><dd>the natural log, base <span class="math">e</span></dd>
+    <dt>P</dt><dd>the chance the model gave the token that really came next</dd>
+  </dl>
+</section>
+
+<section class="part">
+  <h2><span>02</span>Work it through</h2>
+  <p style="margin-bottom:14px">The text says &ldquo;the cat sat on the mat&rdquo;, so the right next token is &ldquo;mat&rdquo;.</p>
+  <ol class="steps" data-steps id="work">
+    <li>
+      <span class="say">Fairly sure and right</span>
+      <span class="calc">P = 0.6 &rarr; &minus;log 0.6 = <b>0.51</b></span>
+    </li>
+    <li>
+      <span class="say">Almost sure of another word</span>
+      <span class="calc">P = 0.01 &rarr; &minus;log 0.01 = <b class="bad">4.61</b></span>
+      <span class="calc note">Nine times the loss: being confidently wrong costs most.</span>
+    </li>
+    <li>
+      <span class="say">Certain and right</span>
+      <span class="calc">P = 1 &rarr; &minus;log 1 = <span class="boxed">0</span></span>
+      <figure class="fig">
+        <svg viewBox="0 0 282 186" role="img" aria-label="The curve of minus log P. The loss is 4.61 at P equals 0.01, in red, 0.51 at P equals 0.6, and 0 at P equals 1, in gold. It shoots up as P falls towards 0.">
+          <line x1="36" y1="150" x2="276" y2="150" class="axis"/>
+          <line x1="36" y1="12" x2="36" y2="150" class="axis"/>
+          <text x="30" y="154" text-anchor="end" class="t-m">0</text>
+          <text x="30" y="102" text-anchor="end" class="t-m">2</text>
+          <text x="30" y="50" text-anchor="end" class="t-m">4</text>
+          <text x="44" y="14" class="t-a">loss</text>
+          <text x="36" y="168" text-anchor="middle" class="t-m">0</text>
+          <text x="153" y="168" text-anchor="middle" class="t-m">0.5</text>
+          <text x="270" y="168" text-anchor="middle" class="t-m">1</text>
+          <text x="153" y="184" text-anchor="middle" class="t-a">P(mat)</text>
+          <polyline class="line" points="37.6,20.2 37.9,24.5 38.3,30.3 38.8,35.0 39.5,40.8 40.7,48.3 41.9,54.1 43.0,58.8 45.4,66.3 47.7,72.1 50.0,76.9 54.7,84.3 59.4,90.1 64.1,94.9 71.1,100.7 82.8,108.2 94.5,114.0 106.2,118.7 117.9,122.7 129.6,126.2 141.3,129.2 153.0,132.0 164.7,134.5 176.4,136.7 188.1,138.8 199.8,140.7 211.5,142.5 223.2,144.2 234.9,145.8 246.6,147.3 258.3,148.7 270.0,150.0"/>
+          <circle cx="38.3" cy="30.3" r="5" class="f-r"/>
+          <circle cx="176.4" cy="136.7" r="5" class="f-ink"/>
+          <circle cx="270" cy="150" r="6" class="f-g"/>
+          <text x="50" y="34" class="t-r t-m">P = 0.01 &rarr; 4.61</text>
+          <text x="172" y="116" text-anchor="middle" class="t-b t-m">P = 0.6 &rarr; 0.51</text>
+          <text x="276" y="138" text-anchor="end" class="t-g t-m">P = 1 &rarr; 0</text>
+        </svg>
+      </figure>
+    </li>
+    <li>
+      <span class="say">Average the loss over every guess</span>
+      <span class="calc">(0.51 + 4.61 + 0) &divide; 3 = <b>1.71</b></span>
+      <span class="calc note">Training nudges the weights to lower this average. Pre-training does it over trillions of tokens.</span>
+    </li>
+  </ol>
+</section>
+
+<section class="part" data-after="work">
+  <h2><span>03</span>Then fine-tuning</h2>
+  <ul class="facts">
+    <li><span class="lhs m">same w</span><p>It starts from the pre-trained weights, not random ones.</p></li>
+    <li><span class="lhs m">1,000s</span><p>A few thousand labelled examples, like reviews marked positive or negative.</p></li>
+    <li><span class="lhs">small <span class="v">&eta;</span></span><p>A small learning rate, so each step only nudges the weights.</p></li>
+    <li><span class="lhs">&minus;log <span class="v">P</span></span><p>The same loss: P(positive) = 0.9 on a positive review costs 0.11.</p></li>
+  </ul>
+  <figure class="fig" style="margin-top:18px">
+    <svg viewBox="0 0 282 232" role="img" aria-label="Rough sizes on a log scale. Data: pre-training trillions of tokens, fine-tuning about a million, a gap of about a million times. Compute: pre-training about a million GPU-hours, fine-tuning about 3, a gap of about 300,000 times.">
+      <text x="0" y="14" class="t-b">Data, in tokens</text>
+      <text x="282" y="14" text-anchor="end" class="t-g t-m">&times;1,000,000</text>
+      <text x="0" y="36">pre-training: trillions</text>
+      <rect x="0" y="41" width="264" height="14" rx="2" class="f-a"/>
+      <text x="0" y="74">fine-tuning: about a million</text>
+      <rect x="0" y="79" width="132" height="14" rx="2" class="f-m"/>
+      <text x="0" y="122" class="t-b">Compute, in GPU-hours</text>
+      <text x="282" y="122" text-anchor="end" class="t-g t-m">&times;300,000</text>
+      <text x="0" y="144">pre-training: about a million</text>
+      <rect x="0" y="149" width="132" height="14" rx="2" class="f-a"/>
+      <text x="0" y="182">fine-tuning: about 3</text>
+      <rect x="0" y="187" width="10.5" height="14" rx="2" class="f-m"/>
+      <line x1="0" y1="206" x2="276" y2="206" class="axis"/>
+      <g class="axis">
+        <line x1="0.75" y1="206" x2="0.75" y2="212"/><line x1="66" y1="206" x2="66" y2="212"/><line x1="132" y1="206" x2="132" y2="212"/>
+        <line x1="198" y1="206" x2="198" y2="212"/><line x1="264" y1="206" x2="264" y2="212"/>
+      </g>
+      <text x="0" y="224" class="t-m">1</text>
+      <text x="66" y="224" text-anchor="middle" class="t-m">10&sup3;</text>
+      <text x="132" y="224" text-anchor="middle" class="t-m">10&#8310;</text>
+      <text x="198" y="224" text-anchor="middle" class="t-m">10&#8313;</text>
+      <text x="264" y="224" text-anchor="middle" class="t-m">10&sup1;&sup2;</text>
+    </svg>
+    <figcaption>Rough orders of magnitude on a log scale: each tick is 1,000 times the last. Say 2,000 GPUs for 3 weeks, against 5,000 examples of 200 tokens and 3 hours on one GPU.</figcaption>
+  </figure>
+  <p class="oneline">Pre-training lowers &minus;log P(next token) over trillions of tokens. <span class="mark">Fine-tuning keeps those weights and nudges them with a few thousand examples.</span></p>
+</section>
+
+<section class="part check" data-after="work">
+  <h2><span>04</span>Check yourself</h2>
+  <p class="q">The model gives the right next word <span class="math"><span class="v">P</span> = 0.5</span>. What is the loss?</p>
+  <div class="opts">
+    <button type="button" class="opt m" data-right>0.69</button>
+    <button type="button" class="opt m">0.5</button>
+    <button type="button" class="opt m">0</button>
+    <button type="button" class="opt m">&minus;0.69</button>
+  </div>
+  <p class="why"><b class="verdict"></b><span class="math">&minus;log 0.5 = 0.69</span>. It must be above 0.51, the loss at P = 0.6, because a lower chance costs more. A loss is never negative.</p>
+</section>
+</main>
+<script>
+// The board kit's behaviour (demo/boards/README.md): worked steps one tap at a time, and the
+// check-yourself question. No network, no storage; the page works the same every time it opens.
+(function () {
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // <ol class="steps" data-steps>: the first step shows, a button under it reveals the rest. Elements
+  // with data-after="<list id>" appear once the last step is out.
+  Array.prototype.forEach.call(document.querySelectorAll('ol[data-steps]'), function (list) {
+    var items = Array.prototype.slice.call(list.children);
+    if (items.length < 2) return;
+    var after = list.id ? Array.prototype.slice.call(document.querySelectorAll('[data-after="' + list.id + '"]')) : [];
+    var shown = 1;
+    items.forEach(function (li, i) { if (i > 0) li.hidden = true; });
+    after.forEach(function (el) { el.hidden = true; });
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'next';
+    var live = document.createElement('p');
+    live.setAttribute('aria-live', 'polite');
+    live.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)';
+    function label() {
+      button.innerHTML = 'Next step <span>' + (shown + 1) + ' of ' + items.length + '</span>';
+    }
+    label();
+    list.parentNode.insertBefore(button, list.nextSibling);
+    list.parentNode.insertBefore(live, button.nextSibling);
+    button.addEventListener('click', function () {
+      var li = items[shown++];
+      li.hidden = false;
+      if (!reduce) li.classList.add('in');
+      live.textContent = 'Step ' + shown + ': ' + (li.querySelector('.say') || li).textContent;
+      if (shown >= items.length) {
+        button.remove();
+        after.forEach(function (el) { el.hidden = false; });
+      } else {
+        label();
+      }
+    });
+  });
+
+  // <div class="check">: options are .opt buttons, the right one has data-right; .why explains.
+  Array.prototype.forEach.call(document.querySelectorAll('.check'), function (box) {
+    var options = box.querySelectorAll('.opt');
+    var why = box.querySelector('.why');
+    if (why) {
+      why.hidden = true;
+      why.setAttribute('aria-live', 'polite');
+    }
+    Array.prototype.forEach.call(options, function (option) {
+      option.addEventListener('click', function () {
+        var right = option.hasAttribute('data-right');
+        Array.prototype.forEach.call(options, function (other) {
+          other.disabled = true;
+          if (other.hasAttribute('data-right')) other.classList.add('right');
+          else if (other !== option) other.classList.add('off');
+        });
+        if (!right) option.classList.add('wrong');
+        if (why) {
+          var verdict = why.querySelector('.verdict');
+          if (verdict) {
+            verdict.textContent = right ? 'Right.' : 'Not quite.';
+            verdict.className = 'verdict ' + (right ? 'right' : 'wrong');
+          }
+          why.hidden = false;
+        }
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

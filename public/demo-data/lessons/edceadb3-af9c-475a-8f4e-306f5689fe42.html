@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Convolution explorer</title>
+<style>
+:root,[data-theme="light"]{--bg:#F4F7F8;--surface:#FFFFFF;--elevated:#E9EFF1;--border:#DCE3E6;--divider:#E8EDEF;--text:#151820;--text2:#4A4F58;--text3:#66707A;--accent:#0B7A8C;--on-accent:#FFFFFF;--accent-wash:#DDF1F3;--mint:#2BB3C0;--gold:#EBA10A;--gold-wash:#FFF3D6;--gold-text:#8A5A00;--danger:#D33A40}
+[data-theme="dark"]{--bg:#151820;--surface:#1D2229;--elevated:#272D35;--border:#2F3640;--divider:#252B33;--text:#EEF2F4;--text2:#AAB4BB;--text3:#8D979F;--accent:#2BB3C0;--on-accent:#151820;--accent-wash:rgba(43,179,192,0.16);--mint:#2BB3C0;--gold:#EBA10A;--gold-wash:rgba(235,161,10,0.16);--gold-text:#F5C96B;--danger:#EF5A5F}
+:root{--ink:#151820;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;padding:8px 16px 24px;background:var(--bg);color:var(--text);font:400 15px/1.45 var(--sans);-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:pointer;-webkit-user-select:none;user-select:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+.seg{display:flex;border:1px solid var(--border);border-radius:8px;background:var(--surface);overflow:hidden}
+.seg button{flex:1;min-width:0;min-height:44px;padding:0 2px;border:0;border-left:1px solid var(--border);background:transparent;font-size:14px;font-weight:600;color:var(--text2)}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.seg button[aria-pressed="true"]+button{border-left-color:var(--accent)}
+.seg button:focus-visible{outline-offset:-4px;outline-color:var(--on-accent)}
+
+/* Columns: the output grid (202), the rest of the input's width (56), then whatever is left.
+   Wide: kernel beside the input, the sum beside the output. Narrow: the kernel moves above the sum. */
+.board{display:grid;grid-template-columns:202px 56px minmax(0,1fr);column-gap:12px;align-items:start;
+  grid-template-areas:"cap cap cap" "in in kern" "ocap ocap ocap" "out calc calc"}
+.board>.cap:first-child{grid-area:cap}
+.gw{grid-area:in}
+.kern{grid-area:kern}
+.cap.o{grid-area:ocap}
+.gout{grid-area:out}
+.out{grid-area:calc}
+@media (max-width:379px){
+  .board{grid-template-rows:auto auto auto auto 1fr;grid-template-areas:"cap cap cap" "in in in" "ocap ocap ocap" "out kern kern" "out calc calc"}
+  .kern{margin-bottom:10px}
+}
+@media (max-width:339px){
+  .board{grid-template-rows:none;grid-template-areas:"cap cap cap" "in in in" "ocap ocap ocap" "out kern kern" "calc calc calc"}
+  .out{margin-top:12px}
+}
+.cap{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-top:4px}
+.cap .t{font-size:14px;font-weight:700}
+.cap .h{margin-left:6px;font-size:13px;color:var(--text3)}
+.cap button{min-height:44px;padding:0 0 0 16px;border:0;background:none;color:var(--accent);font-size:14px;font-weight:600}
+.cap.o{min-height:0;margin:12px 0 6px}
+
+.gw{position:relative;width:270px}
+.grid{display:grid;gap:2px}
+.gin{grid-template-columns:repeat(8,32px)}
+.gout{grid-template-columns:repeat(6,32px)}
+.c{position:relative;width:32px;height:32px;padding:0;border:0;border-radius:4px;background:var(--surface);font-family:var(--mono);font-size:12px;font-weight:700;line-height:32px;text-align:center;color:var(--text3);overflow:hidden;isolation:isolate}
+.gin .c.on{background:var(--accent);color:var(--on-accent)}
+.gin .c .n{visibility:hidden}
+.gin .c.inw .n{visibility:visible}
+.gout .c .f{position:absolute;inset:0;background:var(--mint);opacity:0;z-index:-1}
+.gout .c.pos{color:var(--text)}
+.gout .c.strong{color:var(--ink)}
+.gout .c.neg{background:var(--elevated);color:var(--text2);box-shadow:inset 0 0 0 1px var(--border)}
+.gout .c.sel{box-shadow:0 0 0 2px var(--gold);z-index:1}
+.win{position:absolute;width:106px;height:106px;border:3px solid var(--gold);border-radius:7px;pointer-events:none;transition:left .15s ease-out,top .15s ease-out}
+
+.kern{width:70px}
+.kern .lab,.out .lab{font-size:12px;line-height:1.35;color:var(--text2);margin-bottom:5px}
+.kg{display:grid;grid-template-columns:repeat(3,22px);gap:2px}
+.kg span{height:22px;border-radius:3px;background:var(--accent-wash);color:var(--accent);font-family:var(--mono);font-size:12px;font-weight:700;line-height:22px;text-align:center}
+.kdiv{margin-top:3px;font-family:var(--mono);font-size:12px;font-weight:700;color:var(--accent);text-align:center}
+.expr{margin:0;font-family:var(--mono);font-size:13px;line-height:1.6;color:var(--text)}
+.expr .z{color:var(--text3)}
+.expr span{white-space:nowrap}
+.expr b{color:var(--gold-text);font-size:16px}
+@media (prefers-reduced-motion: reduce){.win{transition:none}}
+/* paper: written by demo/boards/paper.mts */
+:root,[data-theme="light"]{--edge:#151820;--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .42 0 0 0 0 .46 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .1 0 0 0 0 .13 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.06'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E")}
+[data-theme="dark"]{--edge:#C9D3D8;--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.05'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E")}
+.seg{border-color:var(--edge)}
+/* /paper */
+</style>
+</head>
+<body>
+
+<div class="seg" role="group" aria-label="Kernel">
+  <button type="button" data-k="blur" aria-pressed="false">Blur</button>
+  <button type="button" data-k="edges" aria-pressed="true">Edges</button>
+  <button type="button" data-k="sharpen" aria-pressed="false">Sharpen</button>
+  <button type="button" data-k="emboss" aria-pressed="false">Emboss</button>
+</div>
+
+<div class="board">
+  <div class="cap"><span><span class="t">Input</span><span class="h">tap cells to draw</span></span><button type="button" id="clr">Clear</button></div>
+  <div class="gw"><div class="grid gin" id="gin" role="group" aria-label="Input image, 8 by 8"></div><div class="win" id="win" aria-hidden="true"></div></div>
+  <div class="kern"><div class="lab">Kernel</div><div class="kg" id="kg"></div><div class="kdiv" id="kdiv"></div></div>
+  <div class="cap o"><span><span class="t">Output</span><span class="h">tap a cell</span></span></div>
+  <div class="grid gout" id="gout" role="group" aria-label="Output, 6 by 6"></div>
+  <div class="out"><div class="lab" id="where"></div><p class="expr" id="expr" aria-live="polite"></p></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var MINUS = '−';
+  var N = 8, M = 6, PITCH = 34;
+  var KERNELS = {
+    blur: { k: [1, 1, 1, 1, 1, 1, 1, 1, 1], div: 9 },
+    edges: { k: [-1, -1, -1, -1, 8, -1, -1, -1, -1], div: 1 },
+    sharpen: { k: [0, -1, 0, -1, 5, -1, 0, -1, 0], div: 1 },
+    emboss: { k: [-2, -1, 0, -1, 1, 1, 0, 1, 2], div: 1 }
+  };
+  /* a thick L: rows 1 to 6 in columns 1 and 2, plus rows 5 and 6 out to column 6 */
+  var L_SHAPE = [];
+  for (var r0 = 0; r0 < N; r0++) for (var c0 = 0; c0 < N; c0++)
+    L_SHAPE.push((r0 >= 1 && r0 <= 6 && (c0 === 1 || c0 === 2)) || ((r0 === 5 || r0 === 6) && c0 >= 1 && c0 <= 6) ? 1 : 0);
+
+  var img = L_SHAPE.slice(), kname = 'edges', sel = { r: 1, c: 1 }, cleared = false;
+  var inCells = [], outCells = [];
+
+  function num(v) { return String(v).replace('-', MINUS); }
+  function fmtOut(v, div) {
+    if (div === 1) return num(v);
+    var x = v / div;
+    return Math.abs(x) < 0.05 ? '0' : x.toFixed(1);
+  }
+
+  /* valid convolution (as used in CNNs: the kernel is not flipped) */
+  function conv(r, c) {
+    var K = KERNELS[kname].k, s = 0;
+    for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) s += K[i * 3 + j] * img[(r + i) * N + (c + j)];
+    return s;
+  }
+
+  /* build the grids */
+  for (var i = 0; i < N * N; i++) (function (i) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'c';
+    b.innerHTML = '<span class="n"></span>';
+    b.addEventListener('click', function () { img[i] = img[i] ? 0 : 1; cleared = false; render(); });
+    $('gin').appendChild(b); inCells.push(b);
+  })(i);
+  for (var o = 0; o < M * M; o++) (function (o) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'c';
+    b.innerHTML = '<span class="f"></span><span class="n"></span>';
+    b.addEventListener('click', function () { sel = { r: Math.floor(o / M), c: o % M }; render(); });
+    $('gout').appendChild(b); outCells.push(b);
+  })(o);
+
+  function renderKernel() {
+    var K = KERNELS[kname];
+    $('kg').innerHTML = K.k.map(function (v) { return '<span>' + num(v) + '</span>'; }).join('');
+    $('kdiv').textContent = K.div === 1 ? '' : '÷ ' + K.div;
+  }
+
+  function render() {
+    var K = KERNELS[kname];
+    var vmax = K.k.reduce(function (a, v) { return a + Math.max(0, v); }, 0);
+
+    inCells.forEach(function (b, i) {
+      var r = Math.floor(i / N), c = i % N;
+      var inw = r >= sel.r && r < sel.r + 3 && c >= sel.c && c < sel.c + 3;
+      b.className = 'c' + (img[i] ? ' on' : '') + (inw ? ' inw' : '');
+      b.firstChild.textContent = img[i];
+      b.setAttribute('aria-pressed', img[i] ? 'true' : 'false');
+      b.setAttribute('aria-label', 'Input row ' + (r + 1) + ', column ' + (c + 1));
+    });
+
+    outCells.forEach(function (b, o) {
+      var r = Math.floor(o / M), c = o % M, v = conv(r, c);
+      var isSel = r === sel.r && c === sel.c;
+      var cls = 'c';
+      var a = 0;
+      if (v > 0) { a = 0.16 + 0.84 * Math.min(1, v / vmax); cls += ' pos' + (a > 0.72 ? ' strong' : ''); }
+      else if (v < 0) cls += ' neg';
+      if (isSel) cls += ' sel';
+      b.className = cls;
+      b.firstChild.style.opacity = a.toFixed(3);
+      b.lastChild.textContent = fmtOut(v, K.div);
+      b.setAttribute('aria-label', 'Output row ' + (r + 1) + ', column ' + (c + 1) + ', value ' + fmtOut(v, K.div));
+      b.setAttribute('aria-pressed', isSel ? 'true' : 'false');
+    });
+
+    var win = $('win');
+    win.style.left = (sel.c * PITCH - 3) + 'px';
+    win.style.top = (sel.r * PITCH - 3) + 'px';
+
+    /* The sum written out, one line per row of the window, each term as signed weight times input,
+       so every line reads like the matching kernel row. Terms that add nothing are dimmed. */
+    var html = K.div === 1 ? '' : '(', total = 0;
+    for (var t = 0; t < 9; t++) {
+      var k = K.k[t], x = img[(sel.r + Math.floor(t / 3)) * N + (sel.c + t % 3)];
+      total += k * x;
+      var sign = k < 0 ? MINUS : (t ? '+' : '');
+      html += (t % 3 ? ' ' : (t ? '<br>' : '')) + '<span' + (k * x === 0 ? ' class="z"' : '') + '>' + sign + Math.abs(k) + '&#183;' + x + '</span>';
+    }
+    if (K.div === 1) html += '<br><span>= <b>' + num(total) + '</b></span>';
+    else html += ')<br><span>&#247; ' + K.div + ' = ' + total + ' &#247; ' + K.div + '</span> <span>= <b>' + (total / K.div).toFixed(2) + '</b></span>';
+    $('expr').innerHTML = html;
+    $('where').textContent = 'Output, row ' + (sel.r + 1) + ', column ' + (sel.c + 1);
+
+    $('clr').textContent = cleared ? 'Restore L' : 'Clear';
+  }
+
+  var segs = document.querySelectorAll('.seg button');
+  Array.prototype.forEach.call(segs, function (btn) {
+    btn.addEventListener('click', function () {
+      kname = btn.getAttribute('data-k');
+      Array.prototype.forEach.call(segs, function (b) { b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
+      renderKernel(); render();
+    });
+  });
+  $('clr').addEventListener('click', function () {
+    if (cleared) { img = L_SHAPE.slice(); cleared = false; }
+    else { img = img.map(function () { return 0; }); cleared = true; }
+    render();
+  });
+
+  renderKernel();
+  render();
+})();
+</script>
+</body>
+</html>

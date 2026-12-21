@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Softmax temperature</title>
+<style>
+:root,[data-theme="light"]{--bg:#F4F7F8;--surface:#FFFFFF;--elevated:#E9EFF1;--border:#DCE3E6;--divider:#E8EDEF;--text:#151820;--text2:#4A4F58;--text3:#66707A;--accent:#0B7A8C;--on-accent:#FFFFFF;--accent-wash:#DDF1F3;--mint:#2BB3C0;--gold:#EBA10A;--gold-wash:#FFF3D6;--gold-text:#8A5A00;--danger:#D33A40}
+[data-theme="dark"]{--bg:#151820;--surface:#1D2229;--elevated:#272D35;--border:#2F3640;--divider:#252B33;--text:#EEF2F4;--text2:#AAB4BB;--text3:#8D979F;--accent:#2BB3C0;--on-accent:#151820;--accent-wash:rgba(43,179,192,0.16);--mint:#2BB3C0;--gold:#EBA10A;--gold-wash:rgba(235,161,10,0.16);--gold-text:#F5C96B;--danger:#EF5A5F}
+:root{--track:var(--border);--ring:var(--bg);--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;padding:8px 16px 24px;background:var(--bg);color:var(--text);font:400 15px/1.45 var(--sans);-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:pointer;-webkit-user-select:none;user-select:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.blk{background:var(--surface);border:1px solid var(--border);border-radius:12px}
+
+.hd{display:flex;align-items:center;justify-content:space-between;padding:9px 14px 7px;font-size:12px;color:var(--text2)}
+.hd .score{width:140px;text-align:center}
+.it{padding:6px 14px 12px;border-top:1px solid var(--divider)}
+.line{display:flex;align-items:center;gap:10px}
+.nm{width:38px;flex:none;font-size:16px;font-weight:600}
+.pc{flex:1;min-width:0;font-size:18px;font-weight:700;letter-spacing:-0.01em}
+.pc.top{color:var(--gold-text)}
+.stp{display:flex;flex:none;height:46px;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.stp button{width:44px;height:44px;border:0;background:var(--surface);font-size:22px;font-weight:500;line-height:1;color:var(--accent);padding:0}
+.stp button:active{background:var(--accent-wash)}
+.stp button:disabled{color:var(--text3);opacity:.5;cursor:default;background:var(--surface)}
+.sc{width:50px;display:flex;align-items:center;justify-content:center;border-left:1px solid var(--divider);border-right:1px solid var(--divider);font-size:16px;font-weight:700}
+.bar{height:10px;margin-top:4px;border-radius:3px;background:var(--track);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px;background:var(--mint);transition:width .18s ease-out}
+.bar i.top{background:var(--gold)}
+
+.sum{margin:12px 2px 0;font-size:14px;line-height:1.45;color:var(--text2);min-height:41px}
+.sum b{color:var(--text);font-weight:700}
+
+.temp{margin-top:12px}
+.lrow{display:flex;align-items:baseline;justify-content:space-between}
+.lrow label{font-size:14px;font-weight:600;color:var(--text2)}
+.lrow output{font-size:18px;font-weight:700}
+.rng{position:relative;height:44px}
+.rng .tr{position:absolute;left:14px;right:14px;top:18px;height:8px;border-radius:4px;background:var(--track)}
+.rng .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--accent)}
+.rng input{position:absolute;left:0;top:0;width:100%;height:44px;margin:0;padding:0;background:transparent;-webkit-appearance:none;appearance:none;touch-action:manipulation;cursor:pointer}
+.rng input:focus{outline:none}
+.rng input::-webkit-slider-runnable-track{height:8px;background:transparent;border:0}
+.rng input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;background:var(--accent);border:3px solid var(--ring)}
+.rng input::-moz-range-track{height:8px;background:transparent;border:0}
+.rng input::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--accent);border:3px solid var(--ring);box-sizing:border-box}
+.rng input:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 2px var(--accent)}
+.rng input:focus-visible::-moz-range-thumb{box-shadow:0 0 0 2px var(--accent)}
+.ticks{position:relative;height:16px;margin-top:-6px;font-size:12px;color:var(--text3)}
+.ticks span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.ticks span::before{content:"";position:absolute;left:50%;top:-5px;width:1px;height:4px;background:var(--text3)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion: reduce){.bar i{transition:none}}
+/* paper: written by demo/boards/paper.mts */
+:root,[data-theme="light"]{--edge:#151820;--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .42 0 0 0 0 .46 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .1 0 0 0 0 .13 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.06'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E")}
+[data-theme="dark"]{--edge:#C9D3D8;--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.05'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E")}
+.blk{background-color:var(--surface);background-image:var(--grain);background-size:240px 240px;border:2px solid var(--edge);border-radius:6px}
+/* /paper */
+</style>
+</head>
+<body>
+
+<section class="blk" aria-label="Classes">
+  <div class="hd"><span class="mono">p = softmax(score &#247; T)</span><span class="score">Score</span></div>
+  <div id="rows"></div>
+</section>
+
+<p class="sum" id="sum"></p>
+<p class="sr" id="live" aria-live="polite"></p>
+
+<div class="temp">
+  <div class="lrow"><label for="t">Temperature <span class="mono">T</span></label><output class="mono" id="tv" for="t">1.00</output></div>
+  <div class="rng"><div class="tr"><i id="tf"></i></div><input id="t" type="range" min="0" max="1000" step="1" value="589" aria-label="Temperature T, from 0.1 to 5"></div>
+  <div class="ticks" aria-hidden="true" id="ticks"></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var MINUS = '−';
+  var T_MIN = 0.1, T_MAX = 5, SMIN = -4, SMAX = 4;
+  var names = ['cat', 'dog', 'fox', 'owl'];
+  var scores = [2.0, 1.0, 0.5, -0.5];
+  var T = 1;
+  var rows = [];
+
+  function fmt(v, d) { if (Math.abs(v) < 0.5 * Math.pow(10, -d)) v = 0; return v.toFixed(d).replace('-', MINUS); }
+  function tFromSlider(s) { return Math.round(T_MIN * Math.pow(T_MAX / T_MIN, s / 1000) * 100) / 100; }
+  function sliderFromT(t) { return Math.log(t / T_MIN) / Math.log(T_MAX / T_MIN); }
+
+  /* softmax(scores / T), shifted by the max so exp never overflows */
+  function softmax(s, t) {
+    var z = s.map(function (v) { return v / t; });
+    var m = Math.max.apply(null, z);
+    var e = z.map(function (v) { return Math.exp(v - m); });
+    var sum = e.reduce(function (a, b) { return a + b; }, 0);
+    return e.map(function (v) { return v / sum; });
+  }
+
+  /* Tenths of a percent that add up to exactly 100.0 (largest remainder). Equal probabilities
+     are rounded together, so two classes with the same score never show different numbers;
+     a tenth that a tied group can't share goes to a class that isn't tied. */
+  function tenths(p) {
+    var raw = p.map(function (v) { return v * 1000; });
+    var fl = raw.map(Math.floor);
+    var left = 1000 - fl.reduce(function (a, b) { return a + b; }, 0);
+    var order = raw.map(function (v, i) { return i; })
+      .sort(function (a, b) { return (raw[b] - fl[b]) - (raw[a] - fl[a]); });
+    var size = raw.map(function (v) { return raw.filter(function (u) { return Math.abs(u - v) < 1e-9; }).length; });
+    var done = {};
+    for (var k = 0; k < order.length && left > 0; k++) {
+      var i = order[k];
+      if (done[i]) continue;
+      var group = order.filter(function (j) { return Math.abs(raw[j] - raw[i]) < 1e-9; });
+      group.forEach(function (j) { done[j] = true; });
+      if (group.length <= left) { group.forEach(function (j) { fl[j]++; }); left -= group.length; }
+    }
+    var single = order.filter(function (j) { return size[j] === 1; });
+    for (var s = 0; left > 0 && single.length; s++, left--) fl[single[s % single.length]]++;
+    return fl;
+  }
+
+  names.forEach(function (n, i) {
+    var it = document.createElement('div');
+    it.className = 'it';
+    it.innerHTML =
+      '<div class="line"><span class="nm">' + n + '</span><span class="pc mono"></span>' +
+      '<div class="stp"><button type="button" aria-label="Lower the ' + n + ' score by 0.5">&#8722;</button>' +
+      '<span class="sc mono"></span>' +
+      '<button type="button" aria-label="Raise the ' + n + ' score by 0.5">+</button></div></div>' +
+      '<div class="bar"><i></i></div>';
+    $('rows').appendChild(it);
+    var b = it.querySelectorAll('button');
+    var r = { pc: it.querySelector('.pc'), sc: it.querySelector('.sc'), fill: it.querySelector('.bar i'), dn: b[0], up: b[1] };
+    b[0].addEventListener('click', function () { change(i, -0.5); });
+    b[1].addEventListener('click', function () { change(i, 0.5); });
+    rows.push(r);
+  });
+
+  function change(i, d) {
+    scores[i] = Math.max(SMIN, Math.min(SMAX, Math.round((scores[i] + d) * 2) / 2));
+    render();
+  }
+
+  function sentence(p) {
+    var top = Math.max.apply(null, p), low = Math.min.apply(null, p);
+    if (T < 0.95) return top > 0.9
+      ? 'Low T stretches the gaps between scores, so the top answer takes almost everything.'
+      : 'Lower T stretches the gaps between scores, so the top answer gains.';
+    if (T <= 1.05) return 'At T = 1 this is plain softmax: the scores keep their own gaps.';
+    return top - low < 0.1
+      ? 'High T shrinks the gaps, so the answers are close to equal, 25% each.'
+      : 'Higher T shrinks the gaps, so the answers spread towards equal.';
+  }
+
+  function render() {
+    var p = softmax(scores, T);
+    var pt = tenths(p);
+    var top = Math.max.apply(null, p);
+    rows.forEach(function (r, i) {
+      var isTop = p[i] >= top - 1e-12;
+      r.pc.textContent = (pt[i] / 10).toFixed(1) + '%';
+      r.pc.className = 'pc mono' + (isTop ? ' top' : '');
+      r.sc.textContent = fmt(scores[i], 1);
+      r.fill.style.width = (p[i] * 100).toFixed(2) + '%';
+      r.fill.className = isTop ? 'top' : '';
+      r.dn.disabled = scores[i] <= SMIN;
+      r.up.disabled = scores[i] >= SMAX;
+    });
+    $('sum').innerHTML = '<b>Adds up to 100%.</b> ' + sentence(p);
+    $('live').textContent = 'T ' + fmt(T, 2) + '. ' + names.map(function (n, i) { return n + ' ' + (pt[i] / 10).toFixed(1) + '%'; }).join(', ') + '.';
+  }
+
+  var tin = $('t');
+  function syncT() {
+    var s = +tin.value;
+    T = tFromSlider(s);
+    $('tv').textContent = fmt(T, 2);
+    $('tf').style.width = (s / 10) + '%';
+    tin.setAttribute('aria-valuetext', 'T = ' + fmt(T, 2));
+    render();
+  }
+  tin.addEventListener('input', syncT);
+
+  [0.1, 0.5, 1, 2, 5].forEach(function (v) {
+    var sp = document.createElement('span');
+    sp.textContent = String(v);
+    sp.style.left = 'calc(14px + (100% - 28px) * ' + sliderFromT(v).toFixed(4) + ')';
+    $('ticks').appendChild(sp);
+  });
+
+  tin.value = String(Math.round(sliderFromT(1) * 1000));
+  syncT();
+})();
+</script>
+</body>
+</html>

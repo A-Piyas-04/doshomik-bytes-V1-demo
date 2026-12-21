@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pre-training, then fine-tuning</title>
+<style>
+:root,[data-theme="light"]{--bg:#F4F7F8;--surface:#FFFFFF;--elevated:#E9EFF1;--border:#DCE3E6;--divider:#E8EDEF;--text:#151820;--text2:#4A4F58;--text3:#66707A;--accent:#0B7A8C;--on-accent:#FFFFFF;--accent-wash:#DDF1F3;--mint:#2BB3C0;--gold:#EBA10A;--gold-wash:#FFF3D6;--gold-text:#8A5A00;--danger:#D33A40}
+[data-theme="dark"]{--bg:#151820;--surface:#1D2229;--elevated:#272D35;--border:#2F3640;--divider:#252B33;--text:#EEF2F4;--text2:#AAB4BB;--text3:#8D979F;--accent:#2BB3C0;--on-accent:#151820;--accent-wash:rgba(43,179,192,0.16);--mint:#2BB3C0;--gold:#EBA10A;--gold-wash:rgba(235,161,10,0.16);--gold-text:#F5C96B;--danger:#EF5A5F}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:8px 16px 24px}
+.m{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace}
+svg{display:block;max-width:100%;height:auto;overflow:visible}
+.box{position:relative;z-index:1;border-radius:10px;padding:11px 14px 12px;font-size:14px;line-height:1.4}
+.box b{display:block;font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.25;margin-bottom:2px}
+.raw{background:var(--surface);border:1.5px solid var(--border)}
+.base{background:var(--accent);color:var(--on-accent)}
+.tuned{background:var(--gold);color:var(--text)}[data-theme="dark"] .tuned{color:var(--bg)}
+.stage{position:relative;padding:14px 0 26px 44px}
+.stage::before{content:"";position:absolute;left:21px;top:0;bottom:8px;width:2px;background:var(--accent)}
+.stage::after{content:"";position:absolute;left:16px;bottom:0;border-top:8px solid var(--accent);border-left:6px solid transparent;border-right:6px solid transparent}
+.sh{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+.sh .k{font-size:13px;font-weight:700;color:var(--accent)}
+.sh b{font-size:17px;font-weight:700;letter-spacing:-.01em}
+.dl{display:grid;grid-template-columns:48px 1fr;column-gap:10px;row-gap:10px;font-size:14px;line-height:1.42}
+.dl dt{font-size:13px;color:var(--text2);padding-top:1px}
+.dl dd svg{margin:2px 0 6px}
+.dl .sub{display:block;font-size:13px;color:var(--text2)}
+.ex{font-size:13px;line-height:1.55}
+.ex .blank{display:inline-block;width:34px;height:15px;border-bottom:2px solid var(--accent);vertical-align:-2px;margin:0 3px}
+.ex .ans{font-weight:700;color:var(--accent)}
+.lab{font-size:13px;line-height:1.6}
+.lab .y{font-weight:700;color:var(--accent)}
+.big{font-weight:700}
+h2{font-size:17px;font-weight:700;letter-spacing:-.01em;margin:26px 0 8px}
+.scale p.lead{font-size:14px;color:var(--text2);margin-bottom:10px}
+.metric{padding:10px 0 12px;border-top:1px solid var(--border)}
+.metric:last-of-type{border-bottom:1px solid var(--border)}
+.metric .name{font-size:14px;font-weight:700;margin-bottom:6px}
+.bar{display:flex;align-items:center;gap:8px;min-height:26px;font-size:13px;line-height:1.3}
+.bar+.bar{margin-top:5px}
+.bar .b1{flex:1;background:var(--accent);color:var(--on-accent);border-radius:4px;padding:4px 8px}
+.bar .b2{flex:none;width:5px;height:22px;background:var(--gold);border-radius:2px}
+.bar .t2{color:var(--text)}
+.scale .fine{font-size:13px;color:var(--text2);margin-top:8px}
+.skip{margin-top:24px}
+.skip h2{margin:0 0 4px}
+.skip p{font-size:15px}
+.prompt{margin-top:12px;background:var(--surface);border:1px dashed var(--text3);border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.6}
+.prompt .q{color:var(--text2)}
+.prompt .a{display:inline-block;margin-left:4px;padding:0 6px;border-radius:4px;background:var(--gold-wash);color:var(--gold-text);font-weight:700}
+.skip .after{font-size:14px;margin-top:10px}
+/* svg */
+.words{fill:none;stroke:var(--text3);stroke-width:3.5;stroke-linecap:round;opacity:.55}
+/* paper: written by demo/boards/paper.mts */
+:root,[data-theme="light"]{--edge:#151820;--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .42 0 0 0 0 .46 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .1 0 0 0 0 .13 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.06'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E")}
+[data-theme="dark"]{--edge:#C9D3D8;--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.05'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E")}
+.prompt{background-color:var(--surface);background-image:var(--grain);background-size:240px 240px;border:2px dashed var(--edge);border-radius:6px}.raw{border-color:var(--edge)}
+/* /paper */
+</style>
+</head>
+<body>
+<div role="img" aria-label="A model with random weights is pre-trained on a huge amount of unlabelled text to predict the next word, giving a base model. The base model is fine-tuned on a small labelled set for your task, giving the fine-tuned model.">
+<div class="box raw"><b>Untrained model</b>Random weights. It knows nothing yet.</div>
+
+<section class="stage">
+  <div class="sh"><span class="k m">Stage 1</span><b>Pre-training</b></div>
+  <dl class="dl">
+    <dt>Data</dt>
+    <dd><span class="big">A huge amount of unlabelled text</span><svg viewBox="0 0 280 54" role="img" aria-label="A wall of unlabelled text"><path class="words" d="M2.0 4H23.3M28.3 4H47.6M52.6 4H68.4M73.4 4H97.6M102.6 4H131.6M136.6 4H144.4M149.4 4H179.1M184.1 4H208.0M213.0 4H232.0M237.0 4H261.3M2.0 13H15.3M20.3 13H38.7M43.7 13H57.6M62.6 13H84.0M89.0 13H118.6M123.6 13H138.1M143.1 13H162.4M167.4 13H197.6M202.6 13H220.3M225.3 13H244.1M249.1 13H261.3M2.0 22H16.9M21.9 22H37.5M42.5 22H53.9M58.9 22H70.3M75.3 22H89.3M94.3 22H125.9M130.9 22H139.4M144.4 22H164.8M169.8 22H186.9M191.9 22H210.0M215.0 22H231.2M236.2 22H246.1M251.1 22H261.7M2.0 31H33.2M38.2 31H61.0M66.0 31H82.8M87.8 31H110.0M115.0 31H141.6M146.6 31H166.3M171.3 31H200.2M205.2 31H235.6M240.6 31H249.8M254.8 31H272.7M2.0 40H21.1M26.1 40H53.4M58.4 40H71.3M76.3 40H86.0M91.0 40H110.8M115.8 40H140.7M145.7 40H161.0M166.0 40H178.9M183.9 40H200.5M205.5 40H214.9M219.9 40H251.7M256.7 40H264.4M2.0 49H21.3M26.3 49H39.9M44.9 49H58.1M63.1 49H76.2M81.2 49H105.5M110.5 49H136.4M141.4 49H150.0"/></svg><span class="sub">For big models, hundreds of billions of words or more.</span></dd>
+    <dt>Task</dt>
+    <dd><span class="big">Predict the next word</span>
+      <div class="ex m">The cat sat on the<span class="blank"></span>→ <span class="ans">mat</span></div>
+      <span class="sub">The text itself gives the answer.</span></dd>
+    <dt>Cost</dt>
+    <dd><span class="big">Very large.</span> For big models, weeks on thousands of GPUs.</dd>
+  </dl>
+</section>
+
+<div class="box base"><b>Base model</b>Knows grammar, facts and patterns. It continues text well, but doesn’t yet do your task.</div>
+
+<section class="stage">
+  <div class="sh"><span class="k m">Stage 2</span><b>Fine-tuning</b></div>
+  <dl class="dl">
+    <dt>Data</dt>
+    <dd><span class="big">A small labelled set</span>
+      <div class="lab m">“Arrived broken.” → <span class="y">negative</span><br>“Love it, works great.” → <span class="y">positive</span><br>“Does what it says.” → <span class="y">positive</span></div>
+      <span class="sub">For example, a few thousand reviews like these.</span></dd>
+    <dt>Task</dt>
+    <dd><span class="big">Your task.</span> Here: is a review positive or negative?</dd>
+    <dt>Cost</dt>
+    <dd><span class="big">Small.</span> Hours on one GPU for a modest model.</dd>
+  </dl>
+</section>
+
+<div class="box tuned"><b>Fine-tuned model</b>Does your task: it labels new reviews.</div>
+</div>
+
+<section class="scale">
+  <h2>The two stages side by side</h2>
+  <div class="metric">
+    <div class="name">Data</div>
+    <div class="bar"><span class="b1">Stage 1: hundreds of billions of words</span></div>
+    <div class="bar"><span class="b2"></span><span class="t2">Stage 2: a few thousand examples</span></div>
+  </div>
+  <div class="metric">
+    <div class="name">Compute</div>
+    <div class="bar"><span class="b1">Stage 1: weeks on thousands of GPUs</span></div>
+    <div class="bar"><span class="b2"></span><span class="t2">Stage 2: hours on one GPU</span></div>
+  </div>
+  <p class="fine">Not to scale: true stage 2 bars would be invisible.</p>
+</section>
+
+<section class="skip">
+  <h2>Or skip stage 2</h2>
+  <p>Put instructions and examples in the prompt instead. This is in-context learning.</p>
+  <div class="prompt m" aria-label="A prompt with an instruction, two labelled examples and a new review; the model answers negative">
+    <span class="q">Label each review positive or negative.</span><br>
+    “Love it, works great.” → positive<br>
+    “Arrived broken.” → negative<br>
+    “Battery died in a day.” →<span class="a">negative</span>
+  </div>
+  <p class="after">The model writes the last answer. No weights change: remove the examples and the skill goes too.</p>
+</section>
+</body>
+</html>

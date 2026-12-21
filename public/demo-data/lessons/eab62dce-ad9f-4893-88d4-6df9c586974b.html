@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tokens, counted</title>
+<style>
+/* The board kit: one sheet of paper per worked example (demo/boards/README.md).
+   Built into every board page by build.mts; edit here, never in demo/artifacts/board-*.html. */
+
+:root{
+--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace;
+--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Noto Serif",serif;
+--math:"Cambria Math","STIX Two Math","STIX Two Text","Latin Modern Math","Iowan Old Style","Palatino Linotype",Georgia,"Noto Serif",serif;
+}
+:root,[data-theme="light"]{
+--bg:#F4F7F8;--text:#151820;--text2:#4A4F58;--text3:#686D74;
+--accent:#0B7A8C;--on-accent:#FFFFFF;--accent-wash:#DDF1F3;--mint:#2BB3C0;
+--gold:#EBA10A;--gold-text:#8A5A00;--mark:rgba(235,161,10,.42);
+--danger:#D33A40;--danger-wash:#FBE4E4;
+--paper:#FFFFFF;--edge:#151820;--rule:rgba(11,122,140,.065);--hair:rgba(21,24,32,.16);
+--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .42 0 0 0 0 .46 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .1 0 0 0 0 .13 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.06'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E");
+}
+[data-theme="dark"]{
+--bg:#151820;--text:#EEF2F4;--text2:#AAB4BB;--text3:#8D979F;
+--accent:#2BB3C0;--on-accent:#151820;--accent-wash:rgba(43,179,192,.18);--mint:#2BB3C0;
+--gold:#EBA10A;--gold-text:#F5C96B;--mark:rgba(235,161,10,.34);
+--danger:#EF5A5F;--danger-wash:rgba(239,90,95,.16);
+--paper:#1F232B;--edge:#C9D3D8;--rule:rgba(238,242,244,.05);--hair:rgba(238,242,244,.18);
+--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.05'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E");
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font:15px/1.5 var(--sans);padding:10px 14px 24px}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.m{font-family:var(--mono)}
+b,strong{font-weight:700}
+
+/* The sheet: white paper with a grain, faint graph rules for the maths, a solid ink edge. */
+.sheet{
+  background-color:var(--paper);
+  background-image:var(--grain),linear-gradient(var(--rule) 1px,transparent 1px),linear-gradient(90deg,var(--rule) 1px,transparent 1px);
+  background-size:240px 240px,24px 24px,24px 24px;
+  background-position:0 0,-1px 11px,9px -1px;
+  border:2px solid var(--edge);border-radius:6px;
+  padding:20px 18px 22px;
+}
+/* Narrow phones: give the width to the content, so figures and their labels keep their size. */
+@media (max-width:370px){body{padding:8px 8px 20px}.sheet{padding:18px 13px 20px}}
+
+/* The opening question, in the lesson's serif. */
+.hook{font:600 21px/1.3 var(--serif);letter-spacing:-.005em;text-wrap:balance}
+.lede{margin-top:8px;color:var(--text2);font-size:15px}
+
+/* A part of the sheet: a dashed fold line and a numbered heading. */
+.part{margin-top:22px;padding-top:18px;border-top:1.5px dashed var(--hair)}
+.part>h2{display:flex;align-items:baseline;gap:10px;margin-bottom:14px;font:700 12px/1.2 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.part>h2 span{color:var(--text3);font-weight:600}
+
+/* Display maths. Variables italic, numbers and operators upright, like a textbook. */
+.eq{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px .3em;padding:4px 0 2px;font:400 25px/1.3 var(--math);color:var(--text)}
+.eq.sm{font-size:21px}
+.eq.xs{font-size:18px}
+.eq.left{justify-content:flex-start}
+.v{font-style:italic;padding-right:.05em}
+.fn{font-style:normal}
+.op{color:var(--text2);padding:0 .02em}
+.eq sub,.eq sup,.math sub,.math sup{font-size:.62em;line-height:0}
+.eq sub{vertical-align:-.3em}
+.eq sup{vertical-align:.62em}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;font-size:.88em;line-height:1.2}
+.frac>:first-child{padding:0 .22em .1em;border-bottom:1.5px solid currentColor;align-self:stretch;text-align:center}
+.frac>:last-child{padding:.1em .22em 0}
+.big{font-size:1.35em;line-height:1}
+.lim{display:inline-flex;flex-direction:column;align-items:center;line-height:1;vertical-align:middle}
+.lim small{font-size:.5em;font-style:italic}
+.paren{font-size:1.25em;font-weight:300;line-height:1}
+/* A small matrix in brackets: <span class="mat"><span>5</span><span>2</span><span>2</span><span>2</span></span>; add style="--cols:3" for three columns. */
+.mat{display:inline-grid;grid-template-columns:repeat(var(--cols,2),auto);gap:0 .8em;padding:.08em .45em;border-left:1.5px solid currentColor;border-right:1.5px solid currentColor;border-radius:4px;line-height:1.3;text-align:center;vertical-align:middle}
+/* inline maths inside a sentence */
+.math{font-family:var(--math);font-size:1.12em;white-space:nowrap}
+
+/* An annotated term: the term, an underbrace, and what it means. */
+/* The brace and label hang outside the term's box (negative margin), so annotated and plain terms
+   share one line; the equation pads itself to make room for them. */
+.ann{--ann:31px;display:inline-flex;flex-direction:column;align-items:center;margin-bottom:calc(-1 * var(--ann))}
+.eq:has(.ann:not(.over)){padding-bottom:35px}
+.eq:has(.ann.over){padding-top:35px}
+.ann>.br{align-self:stretch;height:7px;margin:4px 2px 0;border:1.5px solid var(--accent);border-top:0;border-radius:0 0 5px 5px}
+.ann>.l{margin-top:5px;font:600 12px/1.25 var(--sans);font-style:normal;color:var(--accent);text-align:center;white-space:nowrap}
+.ann.over{flex-direction:column-reverse;margin-bottom:0;margin-top:calc(-1 * var(--ann))}
+.ann.over>.br{margin:0 2px 4px;border:1.5px solid var(--accent);border-bottom:0;border-radius:5px 5px 0 0}
+.ann.over>.l{margin:0 0 5px}
+/* Two-line labels: <div class="eq two">. */
+.eq.two .ann{--ann:46px}
+.eq.two:has(.ann:not(.over)){padding-bottom:50px}
+.eq.two:has(.ann.over){padding-top:50px}
+.ann>:first-child{min-width:1.2em;text-align:center}
+.ann.g>.br{border-color:var(--gold)}
+.ann.g>.l{color:var(--gold-text)}
+.ann.g>:first-child{color:var(--gold-text)}
+
+/* "where" list under an equation: symbol, meaning. */
+.where{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;align-items:baseline;margin-top:16px;font-size:14.5px;line-height:1.4}
+.where dt{font:italic 18px/1.2 var(--math);color:var(--accent);text-align:right;white-space:nowrap}
+.where dt.up{font-style:normal}
+.where sub,.where sup{font-size:.62em;line-height:0}
+.where sub{vertical-align:-.3em}
+.where sup{vertical-align:.6em}
+.where dd{color:var(--text2)}
+
+/* Worked steps, numbered on a dotted line. Revealed one at a time when the list has data-steps. */
+.steps{list-style:none}
+.steps>li{position:relative;padding:0 0 18px 40px}
+.steps>li::before{counter-increment:step;content:counter(step);position:absolute;left:0;top:0;width:28px;height:28px;border:2px solid var(--edge);border-radius:50%;background:var(--paper);font:700 13px/24px var(--mono);text-align:center;color:var(--text)}
+.steps>li::after{content:"";position:absolute;left:13px;top:31px;bottom:3px;border-left:2px dotted var(--hair)}
+.steps>li:last-child{padding-bottom:4px}
+.steps>li:last-child::after{display:none}
+.steps{counter-reset:step}
+.say{display:block;min-height:28px;padding-top:2px;font-weight:650;font-size:15.5px;line-height:1.4}
+.calc{display:block;margin-top:6px;font:15px/1.6 var(--mono);color:var(--text)}
+.calc .op{font-family:var(--mono)}
+/* A plain-words line under a calculation, quiet (note) or in body ink (words):
+   <span class="calc note">Negative: the loss falls.</span> */
+.calc.note,.calc.words{margin-top:2px;font-family:var(--sans);font-size:14px}
+.calc.note{color:var(--text3)}
+.dim{color:var(--text3)}
+.steps>li.in{animation:write .32s ease-out both}
+@keyframes write{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.steps>li.in{animation:none}}
+
+/* A small table of numbers worked out (no outer box: rules only). */
+.tbl{width:100%;border-collapse:collapse;margin-top:8px;font:14.5px/1.4 var(--mono)}
+.tbl th{padding:0 6px 6px 0;font:600 12px/1.2 var(--sans);color:var(--text3);text-align:right;border-bottom:1.5px solid var(--edge)}
+.tbl td{padding:6px 6px 6px 0;text-align:right;border-bottom:1px solid var(--hair);white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .k{font-family:var(--sans);font-weight:600}
+
+/* The next-step button sits at the end of the dotted line. */
+.next{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;margin-top:6px;border:0;border-radius:8px;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:15.5px}
+.next span{font:600 13px var(--mono);opacity:.8}
+.next:active{opacity:.85}
+
+/* The answer: boxed in gold, as on an exam sheet; a key phrase gets a highlighter stroke. */
+.boxed{display:inline-block;padding:1px 9px;border:2px solid var(--gold);border-radius:4px;font-weight:700;color:var(--text)}
+.mark{box-shadow:inset 0 -.48em 0 var(--mark);padding:0 .08em}
+.gold{color:var(--gold-text)}
+.teal{color:var(--accent)}
+.bad{color:var(--danger)}
+
+/* Figures: drawn in ink and teal on the paper, gold for the one thing to notice. */
+.fig{margin-top:10px}
+.fig svg{display:block;width:100%;height:auto;overflow:visible}
+.fig figcaption{margin-top:8px;font-size:13.5px;line-height:1.4;color:var(--text2)}
+/* Font set on the svg, not on text, so a text class on a <g> reaches every label inside it. */
+svg{font-family:var(--sans);font-size:12px}
+svg text{fill:var(--text2)}
+svg .t-b,svg .t-b text{fill:var(--text);font-weight:700}
+svg .t-m,svg .t-m text{font-family:var(--mono)}
+svg .t-a,svg .t-a text{fill:var(--accent);font-weight:600}
+svg .t-g,svg .t-g text{fill:var(--gold-text);font-weight:700}
+svg .t-r,svg .t-r text{fill:var(--danger);font-weight:700}
+svg .ink{stroke:var(--text);fill:none;stroke-width:2}
+svg .axis{stroke:var(--text3);fill:none;stroke-width:1.5}
+svg .grid{stroke:var(--hair);fill:none;stroke-width:1}
+svg .line{stroke:var(--accent);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+svg .line-g{stroke:var(--gold);fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+svg .line-r{stroke:var(--danger);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+svg .dash{stroke-dasharray:4 4}
+svg .f-a{fill:var(--accent)}
+svg .f-m{fill:var(--mint)}
+svg .f-g{fill:var(--gold)}
+svg .f-r{fill:var(--danger)}
+svg .f-ink{fill:var(--text)}
+svg .f-p{fill:var(--paper)}
+svg .f-w{fill:var(--accent-wash)}
+svg .o-ink{stroke:var(--text);stroke-width:2}
+svg .o-a{stroke:var(--accent);stroke-width:2}
+svg .o-g{stroke:var(--gold);stroke-width:2.5}
+
+/* Short facts worth noticing: a symbol or number on the left, the fact on the right. */
+.facts{list-style:none;display:grid;gap:12px}
+.facts li{display:grid;grid-template-columns:76px 1fr;gap:12px;align-items:baseline}
+.facts .lhs{font:400 18px/1.3 var(--math);color:var(--accent);text-align:right;white-space:nowrap}
+.facts .lhs.m{font:600 14px/1.5 var(--mono)}
+.facts .lhs.bad{color:var(--danger)}
+.facts .lhs.gold{color:var(--gold-text)}
+.facts p{font-size:15px;line-height:1.45}
+
+/* The whole idea in one line, under a solid rule. */
+.oneline{margin-top:24px;padding-top:16px;border-top:2px solid var(--edge);font:600 17.5px/1.42 var(--serif)}
+
+/* Check yourself: tap one; it locks, shows the right one and says why. */
+.check .q{font-weight:650;font-size:16px;line-height:1.4}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.opts.col{grid-template-columns:1fr}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:8px 12px;border:1.5px solid var(--edge);border-radius:8px;background:var(--paper);font-weight:600;font-size:15px;line-height:1.3;text-align:left}
+.opt.m{font-family:var(--mono)}
+.opt::after{flex:none;font:700 16px var(--sans)}
+.opt.right{border-color:var(--accent);background:var(--accent-wash);color:var(--accent)}
+.opt.right::after{content:"\2713"}
+.opt.wrong{border-color:var(--danger);background:var(--danger-wash);color:var(--danger)}
+.opt.wrong::after{content:"\2715"}
+.opt.off{opacity:.5}
+.opt:disabled{cursor:default}
+.why{margin-top:12px;font-size:15px;line-height:1.45}
+.why b{margin-right:4px}
+.why .right{color:var(--accent)}
+.why .wrong{color:var(--danger)}
+
+</style>
+</head>
+<body>
+<main class="sheet">
+<p class="hook">Why do AI tools charge for tokens, not words?</p>
+<p class="lede">A model never reads words. It reads tokens: chunks of text, each with an ID. Price and memory are both counted in tokens.</p>
+
+<section class="part">
+  <h2><span>01</span>The rule of thumb</h2>
+  <div class="eq" role="math" aria-label="tokens is about words divided by 0.75">
+    <span class="fn">tokens</span>
+    <span class="op">&asymp;</span>
+    <span class="frac">
+      <span class="fn">words</span>
+      <span class="ann"><span>0.75</span><span class="br"></span><span class="l">words per token</span></span>
+    </span>
+  </div>
+  <dl class="where">
+    <dt class="up">0.75</dt><dd>English words per token, on average, so 100 tokens &asymp; 75 words</dd>
+    <dt class="up">4</dt><dd>characters per token, on average</dd>
+    <dt class="up">&asymp;</dt><dd>a rule of thumb for English: every tokeniser differs a little</dd>
+  </dl>
+</section>
+
+<section class="part">
+  <h2><span>02</span>Work it through</h2>
+  <ol class="steps" data-steps id="work">
+    <li>
+      <span class="say">Split &ldquo;unbelievably good&rdquo; into tokens</span>
+      <figure class="fig">
+        <svg viewBox="0 0 282 74" role="img" aria-label="An example split: un, believ, ably and space good, four tokens, each with a made-up ID">
+          <g class="f-p o-ink">
+            <rect x="1" y="2" width="34" height="32" rx="4"/>
+            <rect x="43" y="2" width="66" height="32" rx="4"/>
+            <rect x="117" y="2" width="50" height="32" rx="4"/>
+            <rect x="175" y="2" width="62" height="32" rx="4"/>
+          </g>
+          <text class="t-b t-m" style="font-size:14px" text-anchor="middle" x="18" y="23">un</text><text class="t-b t-m" style="font-size:14px" text-anchor="middle" x="76" y="23">believ</text><text class="t-b t-m" style="font-size:14px" text-anchor="middle" x="142" y="23">ably</text><text class="t-b t-m" style="font-size:14px" text-anchor="middle" x="206" y="23">&#9251;good</text>
+          
+          <text class="t-m" text-anchor="middle" x="18" y="56">403</text><text class="t-m" text-anchor="middle" x="76" y="56">6043</text><text class="t-m" text-anchor="middle" x="142" y="56">2885</text><text class="t-m" text-anchor="middle" x="206" y="56">1695</text>
+          
+        </svg>
+        <figcaption>An example split. &#9251; marks a space. The IDs are made up.</figcaption>
+      </figure>
+      <span class="calc">17 characters &divide; 4 tokens &asymp; <b>4 each</b></span>
+      <span class="calc note">A rare word splits into pieces. A common word like &ldquo;good&rdquo; is one token.</span>
+    </li>
+    <li>
+      <span class="say">Count a 1,500-word report</span>
+      <span class="calc">1,500 &divide; 0.75 = <b>2,000 tokens</b></span>
+    </li>
+    <li>
+      <span class="say">Price it at $3 per million tokens</span>
+      <span class="calc">2,000 &times; $3 &divide; 1,000,000 = <span class="boxed">$0.006</span></span>
+      <span class="calc note">Less than one cent.</span>
+    </li>
+    <li>
+      <span class="say">Fill a 128,000-token window</span>
+      <span class="calc">128,000 &times; 0.75 = <b>96,000 words</b></span>
+      <span class="calc note">The context window is what the model can read at once: 64 reports like this one.</span>
+    </li>
+  </ol>
+</section>
+
+<section class="part" data-after="work">
+  <h2><span>03</span>The same sentence in Bangla</h2>
+  <figure class="fig">
+    <svg viewBox="0 0 282 124" role="img" aria-label="An example: I eat rice splits into 3 tokens. The same sentence in Bangla splits into 12 smaller pieces.">
+      <text x="0" y="15" class="t-b" style="font-size:14px">I eat rice</text>
+      <g class="f-w o-a">
+        <rect x="1" y="24" width="26" height="28" rx="3"/>
+        <rect x="33" y="24" width="50" height="28" rx="3"/>
+        <rect x="89" y="24" width="58" height="28" rx="3"/>
+      </g>
+      <text class="t-b t-m" style="font-size:13px" text-anchor="middle" x="14" y="43">I</text><text class="t-b t-m" style="font-size:13px" text-anchor="middle" x="58" y="43">&#9251;eat</text><text class="t-b t-m" style="font-size:13px" text-anchor="middle" x="118" y="43">&#9251;rice</text>
+      
+      <text x="281" y="43" text-anchor="end" class="t-b">3 tokens</text>
+      <text x="0" y="81" class="t-b" style="font-size:15px">আমি ভাত খাই</text>
+      <g class="f-w o-a">
+        <rect x="1" y="92" width="14" height="28" rx="3"/><rect x="19" y="92" width="14" height="28" rx="3"/>
+        <rect x="37" y="92" width="14" height="28" rx="3"/><rect x="55" y="92" width="14" height="28" rx="3"/>
+        <rect x="73" y="92" width="14" height="28" rx="3"/><rect x="91" y="92" width="14" height="28" rx="3"/>
+        <rect x="109" y="92" width="14" height="28" rx="3"/><rect x="127" y="92" width="14" height="28" rx="3"/>
+        <rect x="145" y="92" width="14" height="28" rx="3"/><rect x="163" y="92" width="14" height="28" rx="3"/>
+        <rect x="181" y="92" width="14" height="28" rx="3"/><rect x="199" y="92" width="14" height="28" rx="3"/>
+      </g>
+      <text x="281" y="111" text-anchor="end" class="t-g">12 tokens</text>
+    </svg>
+    <figcaption>An example, not a count from a real product. Same meaning, 4 times the tokens.</figcaption>
+  </figure>
+  <ul class="facts" style="margin-top:16px">
+    <li><span class="lhs m">3 bytes</span><p>A computer stores each Bangla character in 3 bytes, an English letter in 1.</p></li>
+    <li><span class="lhs m">training</span><p>A tokeniser that saw little Bangla text learned few Bangla chunks, so it cuts into small pieces.</p></li>
+    <li><span class="lhs m">&times;4</span><p>The same report would cost <span style="white-space:nowrap">4 &times; $0.006 = $0.024</span> and fill the window <span class="mark">4 times as fast</span>.</p></li>
+  </ul>
+  <p class="oneline">A token is the unit a model reads, prices and remembers. <span class="mark">In English, 100 tokens is about 75 words.</span></p>
+</section>
+
+<section class="part check" data-after="work">
+  <h2><span>04</span>Check yourself</h2>
+  <p class="q">About how many tokens is a 750-word English article?</p>
+  <div class="opts">
+    <button type="button" class="opt m" data-right>about 1,000</button>
+    <button type="button" class="opt m">about 560</button>
+    <button type="button" class="opt m">about 750</button>
+    <button type="button" class="opt m">about 3,000</button>
+  </div>
+  <p class="why"><b class="verdict"></b>A token is about 0.75 words, so <span style="white-space:nowrap">750 &divide; 0.75 = 1,000</span>. Multiplying by 0.75 gives 560: the wrong way round.</p>
+</section>
+</main>
+<script>
+// The board kit's behaviour (demo/boards/README.md): worked steps one tap at a time, and the
+// check-yourself question. No network, no storage; the page works the same every time it opens.
+(function () {
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // <ol class="steps" data-steps>: the first step shows, a button under it reveals the rest. Elements
+  // with data-after="<list id>" appear once the last step is out.
+  Array.prototype.forEach.call(document.querySelectorAll('ol[data-steps]'), function (list) {
+    var items = Array.prototype.slice.call(list.children);
+    if (items.length < 2) return;
+    var after = list.id ? Array.prototype.slice.call(document.querySelectorAll('[data-after="' + list.id + '"]')) : [];
+    var shown = 1;
+    items.forEach(function (li, i) { if (i > 0) li.hidden = true; });
+    after.forEach(function (el) { el.hidden = true; });
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'next';
+    var live = document.createElement('p');
+    live.setAttribute('aria-live', 'polite');
+    live.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)';
+    function label() {
+      button.innerHTML = 'Next step <span>' + (shown + 1) + ' of ' + items.length + '</span>';
+    }
+    label();
+    list.parentNode.insertBefore(button, list.nextSibling);
+    list.parentNode.insertBefore(live, button.nextSibling);
+    button.addEventListener('click', function () {
+      var li = items[shown++];
+      li.hidden = false;
+      if (!reduce) li.classList.add('in');
+      live.textContent = 'Step ' + shown + ': ' + (li.querySelector('.say') || li).textContent;
+      if (shown >= items.length) {
+        button.remove();
+        after.forEach(function (el) { el.hidden = false; });
+      } else {
+        label();
+      }
+    });
+  });
+
+  // <div class="check">: options are .opt buttons, the right one has data-right; .why explains.
+  Array.prototype.forEach.call(document.querySelectorAll('.check'), function (box) {
+    var options = box.querySelectorAll('.opt');
+    var why = box.querySelector('.why');
+    if (why) {
+      why.hidden = true;
+      why.setAttribute('aria-live', 'polite');
+    }
+    Array.prototype.forEach.call(options, function (option) {
+      option.addEventListener('click', function () {
+        var right = option.hasAttribute('data-right');
+        Array.prototype.forEach.call(options, function (other) {
+          other.disabled = true;
+          if (other.hasAttribute('data-right')) other.classList.add('right');
+          else if (other !== option) other.classList.add('off');
+        });
+        if (!right) option.classList.add('wrong');
+        if (why) {
+          var verdict = why.querySelector('.verdict');
+          if (verdict) {
+            verdict.textContent = right ? 'Right.' : 'Not quite.';
+            verdict.className = 'verdict ' + (right ? 'right' : 'wrong');
+          }
+          why.hidden = false;
+        }
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

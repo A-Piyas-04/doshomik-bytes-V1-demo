@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From text to vectors</title>
+<style>
+:root,[data-theme="light"]{--bg:#F4F7F8;--surface:#FFFFFF;--elevated:#E9EFF1;--border:#DCE3E6;--divider:#E8EDEF;--text:#151820;--text2:#4A4F58;--text3:#66707A;--accent:#0B7A8C;--on-accent:#FFFFFF;--accent-wash:#DDF1F3;--mint:#2BB3C0;--gold:#EBA10A;--gold-wash:#FFF3D6;--gold-text:#8A5A00;--danger:#D33A40}
+[data-theme="dark"]{--bg:#151820;--surface:#1D2229;--elevated:#272D35;--border:#2F3640;--divider:#252B33;--text:#EEF2F4;--text2:#AAB4BB;--text3:#8D979F;--accent:#2BB3C0;--on-accent:#151820;--accent-wash:rgba(43,179,192,0.16);--mint:#2BB3C0;--gold:#EBA10A;--gold-wash:rgba(235,161,10,0.16);--gold-text:#F5C96B;--danger:#EF5A5F}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:8px 16px 24px}
+.m{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace}
+svg{display:block;max-width:100%;height:auto;overflow:visible}
+.st{margin-top:4px}
+.hd{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+.hd .n{font-size:14px;font-weight:700;color:var(--accent)}
+.hd b{font-size:16px;font-weight:700;letter-spacing:-.01em}
+.hd .aside{margin-left:auto;font-size:13px;color:var(--text2);text-align:right}
+.text{font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.2;padding:2px 0 2px}
+.link{position:relative;display:flex;align-items:center;gap:10px;min-height:36px;padding-left:28px;font-size:13px;color:var(--text2)}
+.link::before{content:"";position:absolute;left:13px;top:4px;bottom:12px;width:2px;background:var(--accent)}
+.link::after{content:"";position:absolute;left:8px;bottom:4px;border-top:8px solid var(--accent);border-left:6px solid transparent;border-right:6px solid transparent}
+.link b{color:var(--accent);font-weight:700}
+.cols{display:grid;grid-template-columns:repeat(5,auto);justify-content:start;column-gap:6px;row-gap:0;justify-items:center}
+.chip{display:inline-block;padding:5px 7px;border:1.5px solid var(--accent);border-radius:6px;background:var(--surface);font-size:14px;line-height:18px;white-space:pre}
+.chip.g{border-color:var(--gold);background:var(--gold-wash);color:var(--text);font-weight:700}
+.dn{position:relative;display:block;width:12px;height:26px}
+.dn::before{content:"";position:absolute;left:5px;top:3px;height:15px;width:2px;background:var(--accent)}
+.dn::after{content:"";position:absolute;left:0;bottom:2px;border-top:7px solid var(--accent);border-left:6px solid transparent;border-right:6px solid transparent}
+.idc{font-size:15px;font-weight:600;padding:2px 0}
+.idc.g{color:var(--gold-text);font-weight:700}
+.split{font-size:14px;line-height:1.42}
+.vec{width:100%;border-collapse:collapse;font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace;font-size:13px}
+.vec th{width:112px;text-align:left;font-weight:400;color:var(--text2);padding:4px 6px 4px 0;white-space:pre}
+.vec td{text-align:right;padding:4px 0 4px 6px;white-space:nowrap}
+.vec tr+tr th,.vec tr+tr td{border-top:1px solid var(--divider)}
+.vec tr.g th,.vec tr.g td{color:var(--gold-text);font-weight:700}
+.vec .more{color:var(--text3);padding-left:8px}
+.cap{font-size:13px;color:var(--text2);margin-top:8px;line-height:1.4}
+.sum td,.sum th{border-top:1.5px solid var(--text3)}
+.model{background:var(--accent);color:var(--on-accent);border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.4}
+.model b{display:block;font-size:16px}
+.note{margin-top:22px;padding-top:12px;border-top:1px solid var(--border);font-size:14px;line-height:1.45}
+.note .bn{font-family:"Noto Sans Bengali","Nirmala UI","Kohinoor Bangla","Bangla Sangam MN",system-ui,sans-serif;font-weight:600}
+/* svg */
+.th{fill:var(--text2);font-size:13px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+.rule{stroke:var(--border);stroke-width:1}
+.id{fill:var(--text3);font-size:13px;font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace}
+.idh{fill:var(--text);font-size:13px;font-weight:700;font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace}
+.idg{fill:var(--gold-text);font-size:13px;font-weight:700;font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace}
+.tag{fill:var(--accent);font-size:13px;font-weight:700;font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace;white-space:pre}
+.tagg{fill:var(--gold-text);font-size:13px;font-weight:700;font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace}
+.dots{fill:var(--text3);font-size:14px;font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace}
+.hr{fill:var(--accent-wash);stroke:none}
+.hrg{fill:var(--gold-wash);stroke:var(--gold);stroke-width:1.5}
+.ce{fill:none;stroke:var(--border);stroke-width:1}
+.cm{fill:var(--mint)}
+.cg{fill:var(--gold)}
+/* paper: written by demo/boards/paper.mts */
+:root,[data-theme="light"]{--edge:#151820;--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .42 0 0 0 0 .46 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .1 0 0 0 0 .13 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.06'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E")}
+[data-theme="dark"]{--edge:#C9D3D8;--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.05'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E")}
+/* /paper */
+</style>
+</head>
+<body>
+<section class="st">
+  <div class="hd"><span class="n m">1</span><b>Text</b></div>
+  <div class="text">Unbelievable results!</div>
+</section>
+<div class="link">split by the tokenizer</div>
+
+<section class="st">
+  <div class="hd"><span class="n m">2</span><b>Tokens</b><span class="aside">the rare word splits into pieces</span></div>
+  <div class="cols" role="img" aria-label="Five tokens: Un, believ, able, space results, exclamation mark. Their IDs: 4301, 12663, 540, 2482, 0.">
+    <span class="chip m">Un</span><span class="chip m g">believ</span><span class="chip m">able</span><span class="chip m">␣results</span><span class="chip m">!</span>
+    <span class="dn" aria-hidden="true"></span><span class="dn" aria-hidden="true"></span><span class="dn" aria-hidden="true"></span><span class="dn" aria-hidden="true"></span><span class="dn" aria-hidden="true"></span>
+    <span class="idc m">4301</span><span class="idc m g">12663</span><span class="idc m">540</span><span class="idc m">2482</span><span class="idc m">0</span>
+  </div>
+  <div class="hd" style="margin-top:12px;margin-bottom:2px"><span class="n m">3</span><b>Token IDs</b><span class="aside">IDs are examples</span></div>
+  <p class="split">Each token’s row number in the vocabulary. <span class="m">␣</span> marks a space; the exact pieces depend on the tokenizer.</p>
+</section>
+<div class="link">look up each ID</div>
+
+<section class="st">
+  <div class="hd"><span class="n m">4</span><b>Embedding table</b><span class="aside">a lookup, not a calculation</span></div>
+  <svg viewBox="0 0 328 290" role="img" aria-label="The embedding table: 50,257 rows of 768 numbers. Rows 0, 540, 2482, 4301 and 12663 are looked up for this sentence."><text class="th" x="46" y="14" text-anchor="end">row</text><text class="th" x="138" y="14">768 numbers per row</text><line class="rule" x1="0" y1="22.5" x2="328" y2="22.5"/><rect class="hr" x="0.75" y="28.5" width="326.5" height="23" rx="5"/><text class="idh" x="46" y="44" text-anchor="end">0</text><text class="tag" x="56" y="44">!</text><rect class="cm" x="138" y="33" width="34" height="14" rx="2" style="fill-opacity:0.55"/><rect class="cm" x="176" y="33" width="34" height="14" rx="2" style="fill-opacity:0.38"/><rect class="cm" x="214" y="33" width="34" height="14" rx="2" style="fill-opacity:0.29"/><rect class="cm" x="252" y="33" width="34" height="14" rx="2" style="fill-opacity:0.57"/><text class="dots" x="296" y="44">…</text><text class="id" x="46" y="66" text-anchor="end">1</text><rect class="ce" x="138" y="55" width="34" height="14" rx="2"/><rect class="ce" x="176" y="55" width="34" height="14" rx="2"/><rect class="ce" x="214" y="55" width="34" height="14" rx="2"/><rect class="ce" x="252" y="55" width="34" height="14" rx="2"/><text class="dots" x="296" y="66">…</text><text class="dots" x="38" y="86" text-anchor="middle">⋮</text><text class="dots" x="212" y="86" text-anchor="middle">⋮</text><rect class="hr" x="0.75" y="88.5" width="326.5" height="23" rx="5"/><text class="idh" x="46" y="104" text-anchor="end">540</text><text class="tag" x="56" y="104">able</text><rect class="cm" x="138" y="93" width="34" height="14" rx="2" style="fill-opacity:0.43"/><rect class="cm" x="176" y="93" width="34" height="14" rx="2" style="fill-opacity:0.34"/><rect class="cm" x="214" y="93" width="34" height="14" rx="2" style="fill-opacity:0.56"/><rect class="cm" x="252" y="93" width="34" height="14" rx="2" style="fill-opacity:0.23"/><text class="dots" x="296" y="104">…</text><text class="dots" x="38" y="124" text-anchor="middle">⋮</text><text class="dots" x="212" y="124" text-anchor="middle">⋮</text><rect class="hr" x="0.75" y="126.5" width="326.5" height="23" rx="5"/><text class="idh" x="46" y="142" text-anchor="end">2482</text><text class="tag" x="56" y="142">␣results</text><rect class="cm" x="138" y="131" width="34" height="14" rx="2" style="fill-opacity:0.69"/><rect class="cm" x="176" y="131" width="34" height="14" rx="2" style="fill-opacity:0.29"/><rect class="cm" x="214" y="131" width="34" height="14" rx="2" style="fill-opacity:0.70"/><rect class="cm" x="252" y="131" width="34" height="14" rx="2" style="fill-opacity:0.18"/><text class="dots" x="296" y="142">…</text><text class="dots" x="38" y="162" text-anchor="middle">⋮</text><text class="dots" x="212" y="162" text-anchor="middle">⋮</text><rect class="hr" x="0.75" y="164.5" width="326.5" height="23" rx="5"/><text class="idh" x="46" y="180" text-anchor="end">4301</text><text class="tag" x="56" y="180">Un</text><rect class="cm" x="138" y="169" width="34" height="14" rx="2" style="fill-opacity:0.35"/><rect class="cm" x="176" y="169" width="34" height="14" rx="2" style="fill-opacity:0.68"/><rect class="cm" x="214" y="169" width="34" height="14" rx="2" style="fill-opacity:0.30"/><rect class="cm" x="252" y="169" width="34" height="14" rx="2" style="fill-opacity:0.64"/><text class="dots" x="296" y="180">…</text><text class="dots" x="38" y="200" text-anchor="middle">⋮</text><text class="dots" x="212" y="200" text-anchor="middle">⋮</text><rect class="hrg" x="0.75" y="202.5" width="326.5" height="23" rx="5"/><text class="idg" x="46" y="218" text-anchor="end">12663</text><text class="tagg" x="56" y="218">believ</text><rect class="cg" x="138" y="207" width="34" height="14" rx="2" style="fill-opacity:0.48"/><rect class="cg" x="176" y="207" width="34" height="14" rx="2" style="fill-opacity:0.66"/><rect class="cg" x="214" y="207" width="34" height="14" rx="2" style="fill-opacity:0.49"/><rect class="cg" x="252" y="207" width="34" height="14" rx="2" style="fill-opacity:0.48"/><text class="dots" x="296" y="218">…</text><text class="dots" x="38" y="238" text-anchor="middle">⋮</text><text class="dots" x="212" y="238" text-anchor="middle">⋮</text><text class="id" x="46" y="256" text-anchor="end">50256</text><rect class="ce" x="138" y="245" width="34" height="14" rx="2"/><rect class="ce" x="176" y="245" width="34" height="14" rx="2"/><rect class="ce" x="214" y="245" width="34" height="14" rx="2"/><rect class="ce" x="252" y="245" width="34" height="14" rx="2"/><text class="dots" x="296" y="256">…</text><line class="rule" x1="0" y1="267.5" x2="328" y2="267.5"/><text class="th" x="0" y="286">50,257 rows: one per token in the vocabulary</text></svg>
+</section>
+<div class="link">take each token’s row, in text order</div>
+
+<section class="st">
+  <div class="hd"><span class="n m">5</span><b>One vector per token</b></div>
+  <table class="vec" aria-label="The five vectors, first four numbers of each"><tr><th class="m">Un</th><td>0.31</td><td>−0.12</td><td>0.07</td><td>0.66</td><td class="more">…</td></tr><tr class="g"><th class="m">believ</th><td>0.12</td><td>−0.48</td><td>0.91</td><td>0.05</td><td class="more">…</td></tr><tr><th class="m">able</th><td>−0.27</td><td>0.44</td><td>0.18</td><td>−0.09</td><td class="more">…</td></tr><tr><th class="m">␣results</th><td>0.53</td><td>0.02</td><td>−0.61</td><td>0.24</td><td class="more">…</td></tr><tr><th class="m">!</th><td>−0.05</td><td>0.37</td><td>0.29</td><td>−0.70</td><td class="more">…</td></tr></table>
+  <p class="cap">The first 4 of 768 numbers, as in GPT-2 small.</p>
+</section>
+<div class="link">add where each token sits</div>
+
+<section class="st">
+  <div class="hd"><span class="n m">6</span><b>+ position, then into the model</b></div>
+  <table class="vec" aria-label="The vector for believ plus the vector for position 2 gives the input vector">
+    <tr><th class="m">believ</th><td>0.12</td><td>−0.48</td><td>0.91</td><td>0.05</td><td class="more">…</td></tr>
+    <tr><th class="m">+ position 2</th><td>0.84</td><td>0.54</td><td>0.83</td><td>0.56</td><td class="more">…</td></tr>
+    <tr class="g sum"><th class="m">=</th><td>0.96</td><td>0.06</td><td>1.74</td><td>0.61</td><td class="more">…</td></tr>
+  </table>
+  <p class="cap">Each position has its own vector too (learned, or built from sine waves). Adding it lets the model tell word order.</p>
+</section>
+<div class="link">5 vectors of 768 numbers</div>
+<div class="model"><b>The model</b>Attention and feed-forward layers take it from here.</div>
+
+<p class="note">Languages the tokenizer saw less of, Bangla among them, often need more tokens for the same sentence. <span class="bn">অবিশ্বাস্য ফলাফল!</span> can split into many more pieces than “Unbelievable results!”, so it costs more and fills the model’s context faster.</p>
+</body>
+</html>

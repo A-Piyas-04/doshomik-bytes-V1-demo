@@ -1,0 +1,8 @@
+# The demo is one Expo app (this folder) plus the app's shared package, vendored from the main
+# repository's packages/shared and kept under the same name, so imports stay identical.
+packages:
+  - shared
+# The same fix the main app carries: expo-video's web player drops the AbortError that play()
+# rejects with when a video is paused or unmounted before it starts.
+patchedDependencies:
+  expo-video@58.0.14: patches/expo-video@58.0.14.patch

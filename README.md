@@ -1,0 +1,140 @@
+# Doshomik Bytes: front-end demo
+
+The Doshomik Bytes app with no backend. This is the real app's code (`apps/mobile` from the main
+repository's `dev` branch at commit `d713920`, 21 Dec 2026), unchanged screen for screen, running on
+a mock API that lives in the page. Every request the app makes is answered in the browser from a
+captured snapshot of real content, so the design, layout, type, motion, hover and press states are
+the app's own.
+
+Everything a visitor does works and is kept in their browser: likes, saves, comments, follows and
+blocks, posts with photos and reels, a new profile photo, practice answers, quiz runs, course
+progress, XP, levels and titles, notifications, paper saves, notes and reading steps, and search.
+
+Content: 58 posts and reels, 59 lessons, 13 courses, 62 quizzes, and two papers, InstructGPT and
+the student-dropout paper (Dermol & Skrbinjek 2026, with its five section videos). The visitor is
+the seeded `admin` account.
+
+## Run it
+
+Node 22 and pnpm 11.9.0 (`corepack enable`, or `npm i -g pnpm@11.9.0`).
+
+```sh
+pnpm install
+pnpm start          # web dev server: press w, or open http://localhost:8081
+```
+
+> **Windows:** run Expo commands from PowerShell, not Git Bash. Git Bash's lowercase `e:\`
+> working directory makes Metro build a doubled path and bundling fails.
+
+```sh
+pnpm build          # static site in dist/ (about 820 MB, almost all of it media)
+pnpm serve          # serve dist/ like Vercel does: http://localhost:4173
+pnpm typecheck
+pnpm lint
+```
+
+Add `?reset` to any address (`http://localhost:8081/?reset`) to start over: the visitor's saved
+progress, cached screens and uploads are forgotten.
+
+In development builds the browser console has the mock API at hand:
+
+```js
+await __demoApi('GET', '/me/xp')
+await __demoApi('PUT', '/posts/<id>/like')
+await __demoApi('GET', '/papers/search', { query: { q: 'dropout' } })
+```
+
+## Deploy (Vercel, free)
+
+`vercel.json` holds the whole setup: install with pnpm 11.9.0, `expo export --platform web` into
+`dist/`, share-link redirects (`/p/:id` to `/post/:id`, `/papers/:id`, `/courses/:id`), every
+other page served by the app, and long cache lifetimes for the hashed bundles and the media.
+`package.json` pins Node 22.x, the version the demo is built and tested on.
+
+1. Push this folder to a GitHub repository under your personal account. The free Hobby plan
+   cannot import a repository owned by a GitHub organization.
+2. On vercel.com, **Add New → Project**, import the repository and deploy. No settings or
+   environment variables to fill in.
+
+Deploy through Git, not the Vercel CLI. On Hobby a CLI deploy may upload at most 100 MB of source
+files, and this repository is about 815 MB. A Git deploy builds on Vercel, and Vercel sets "no
+upper limit for output files created during a build" ([limits](https://vercel.com/docs/limits)).
+Every push to the default branch redeploys.
+
+Things to know about the free plan:
+
+- **Bandwidth.** Hobby includes 100 GB of transfer a month. The media is real video: a visitor who
+  watches the paper videos and a few reels downloads tens of megabytes.
+- **Large files.** The biggest video is 76 MB, under GitHub's 100 MB per-file limit, so Git LFS is
+  not needed. GitHub warns about files over 50 MB on push; the warning is harmless.
+
+## How it works
+
+```
+app screens ──▶ src/api/client.ts ──▶ src/demo/router.ts ──▶ handlers (social, learn, practice,
+ (unchanged)     request() calls the     same paths, shapes,     research, search, media, xp)
+                 mock, not fetch()       status and error codes        │
+                                                                       ▼
+                       public/demo-data/snapshot.json  +  the visitor's state (localStorage)
+```
+
+- **The seam.** Only three of the app's files differ from `apps/mobile`: `src/api/client.ts`
+  (requests go to the mock), and `src/lib/upload.ts` and `upload.web.ts` (a file "uploads" into
+  the mock). `src/config.ts` is gone, since there is no API address. Everything else under `src/`
+  is the app, byte for byte.
+- **The mock** (`src/demo/`) is a port of `apps/api`'s logic: visibility and privacy rules,
+  pagination, validation errors, XP rules with daily caps in Dhaka time, level-ups and titles,
+  practice streaks, quiz scoring, learn-first readiness, search ranking and suggestions. A request
+  takes 80 to 220 ms, as on a good connection.
+- **Content** is `public/demo-data/snapshot.json`, lesson pages in `public/demo-data/lessons/`, and
+  every image and video in `public/media/`, copied byte for byte from the real backend.
+- **Time.** All timestamps in the snapshot move forward by the time since it was captured, counted
+  from the visitor's first visit, so "2 h ago" stays "2 h ago".
+- **The visitor's state** is the demo database (`demo-db:v1` in localStorage). Uploaded files stay
+  in IndexedDB (`doshomik-demo-uploads`) and are shown through object URLs. A new snapshot (a
+  different `captured_at`) starts every visitor over.
+- **Startup.** `index.ts` is the entry point: before Expo Router starts, `src/demo/startup.ts`
+  handles `?reset` and drops cached screens that point at a previous page's object URLs.
+- **Native.** The demo also runs in Expo Go (`pnpm start:go`) or an APK. A phone loads content from
+  the machine Metro runs on, or from `EXPO_PUBLIC_DEMO_ORIGIN` (see `.env.example`).
+
+## Refresh the content
+
+`pnpm capture` (`tools/capture.mjs`) reads a running copy of the real backend and rewrites
+`public/demo-data/` and `public/media/`. It needs the main repository's API running with
+`DEV_AUTH_BYPASS` (requests act as `admin`) and its local PostgreSQL. The defaults fit the main
+repository's local setup; `.env.example` lists the variables that change them. Only the two demo
+papers are kept (`DEMO_PAPERS` in the script, matching `shared/src/papers/index.ts`).
+
+## Updating the app code from the main repository
+
+1. Copy `apps/mobile/src` over `src/`, **except** `src/api/client.ts`, `src/lib/upload.ts`,
+   `src/lib/upload.web.ts` and `src/demo/`, and delete `src/config.ts` again.
+2. Copy `packages/shared` over `shared/`, keeping `shared/src/papers/index.ts` and only the two
+   demo papers' files.
+3. If `apps/mobile/package.json` changed, carry its dependencies over and run `pnpm install`.
+   Keep `main` (`index.ts`), `engines`, the name and the scripts.
+4. If the API gained or changed endpoints the app calls, mirror them in `src/demo/`. A missing
+   route answers 404 `Route GET:/v1/... not found`, which the console shows in development.
+5. `pnpm capture` for fresh content, then `pnpm typecheck`, `pnpm lint` and `pnpm build`.
+
+## Differences from the app
+
+On purpose:
+
+- It runs as a release build, so the development-only parts are hidden: Settings › "Act as" and
+  the Research V1/V2 switch (visitors see Research V1, as in a store build). In `pnpm start`
+  (development) both appear, and "Act as" has no effect: the visitor is always `admin`.
+- Two papers. A field's roadmap lists only those of the two that are on it: InstructGPT under
+  LLMs; the other fields' roadmaps are empty.
+- Deleting the account is refused ("Not available in the demo"). Reports are accepted and go
+  nowhere.
+- Paper search matches words and prefixes. The real API adds semantic search.
+- Nobody else is online: notifications come only from the visitor's own posts and level-ups.
+
+Inherited from the app's web build (the same in `apps/mobile`; fix them there, then copy):
+
+- Picking a reel shows "0 s". On the web, expo-image-picker reports a video's length in seconds
+  and native in milliseconds; `CreatePostScreen` divides by 1000. Reels over 90 seconds are still
+  refused once processed.
+- The worked-example board lesson renders at about half width on the web.

@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Positional encoding, worked through</title>
+<style>
+/* The board kit: one sheet of paper per worked example (demo/boards/README.md).
+   Built into every board page by build.mts; edit here, never in demo/artifacts/board-*.html. */
+
+:root{
+--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace;
+--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Noto Serif",serif;
+--math:"Cambria Math","STIX Two Math","STIX Two Text","Latin Modern Math","Iowan Old Style","Palatino Linotype",Georgia,"Noto Serif",serif;
+}
+:root,[data-theme="light"]{
+--bg:#F4F7F8;--text:#151820;--text2:#4A4F58;--text3:#686D74;
+--accent:#0B7A8C;--on-accent:#FFFFFF;--accent-wash:#DDF1F3;--mint:#2BB3C0;
+--gold:#EBA10A;--gold-text:#8A5A00;--mark:rgba(235,161,10,.42);
+--danger:#D33A40;--danger-wash:#FBE4E4;
+--paper:#FFFFFF;--edge:#151820;--rule:rgba(11,122,140,.065);--hair:rgba(21,24,32,.16);
+--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .42 0 0 0 0 .46 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .1 0 0 0 0 .13 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.06'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E");
+}
+[data-theme="dark"]{
+--bg:#151820;--text:#EEF2F4;--text2:#AAB4BB;--text3:#8D979F;
+--accent:#2BB3C0;--on-accent:#151820;--accent-wash:rgba(43,179,192,.18);--mint:#2BB3C0;
+--gold:#EBA10A;--gold-text:#F5C96B;--mark:rgba(235,161,10,.34);
+--danger:#EF5A5F;--danger-wash:rgba(239,90,95,.16);
+--paper:#1F232B;--edge:#C9D3D8;--rule:rgba(238,242,244,.05);--hair:rgba(238,242,244,.18);
+--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.05'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E");
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font:15px/1.5 var(--sans);padding:10px 14px 24px}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.m{font-family:var(--mono)}
+b,strong{font-weight:700}
+
+/* The sheet: white paper with a grain, faint graph rules for the maths, a solid ink edge. */
+.sheet{
+  background-color:var(--paper);
+  background-image:var(--grain),linear-gradient(var(--rule) 1px,transparent 1px),linear-gradient(90deg,var(--rule) 1px,transparent 1px);
+  background-size:240px 240px,24px 24px,24px 24px;
+  background-position:0 0,-1px 11px,9px -1px;
+  border:2px solid var(--edge);border-radius:6px;
+  padding:20px 18px 22px;
+}
+/* Narrow phones: give the width to the content, so figures and their labels keep their size. */
+@media (max-width:370px){body{padding:8px 8px 20px}.sheet{padding:18px 13px 20px}}
+
+/* The opening question, in the lesson's serif. */
+.hook{font:600 21px/1.3 var(--serif);letter-spacing:-.005em;text-wrap:balance}
+.lede{margin-top:8px;color:var(--text2);font-size:15px}
+
+/* A part of the sheet: a dashed fold line and a numbered heading. */
+.part{margin-top:22px;padding-top:18px;border-top:1.5px dashed var(--hair)}
+.part>h2{display:flex;align-items:baseline;gap:10px;margin-bottom:14px;font:700 12px/1.2 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.part>h2 span{color:var(--text3);font-weight:600}
+
+/* Display maths. Variables italic, numbers and operators upright, like a textbook. */
+.eq{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px .3em;padding:4px 0 2px;font:400 25px/1.3 var(--math);color:var(--text)}
+.eq.sm{font-size:21px}
+.eq.xs{font-size:18px}
+.eq.left{justify-content:flex-start}
+.v{font-style:italic;padding-right:.05em}
+.fn{font-style:normal}
+.op{color:var(--text2);padding:0 .02em}
+.eq sub,.eq sup,.math sub,.math sup{font-size:.62em;line-height:0}
+.eq sub{vertical-align:-.3em}
+.eq sup{vertical-align:.62em}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;font-size:.88em;line-height:1.2}
+.frac>:first-child{padding:0 .22em .1em;border-bottom:1.5px solid currentColor;align-self:stretch;text-align:center}
+.frac>:last-child{padding:.1em .22em 0}
+.big{font-size:1.35em;line-height:1}
+.lim{display:inline-flex;flex-direction:column;align-items:center;line-height:1;vertical-align:middle}
+.lim small{font-size:.5em;font-style:italic}
+.paren{font-size:1.25em;font-weight:300;line-height:1}
+/* A small matrix in brackets: <span class="mat"><span>5</span><span>2</span><span>2</span><span>2</span></span>; add style="--cols:3" for three columns. */
+.mat{display:inline-grid;grid-template-columns:repeat(var(--cols,2),auto);gap:0 .8em;padding:.08em .45em;border-left:1.5px solid currentColor;border-right:1.5px solid currentColor;border-radius:4px;line-height:1.3;text-align:center;vertical-align:middle}
+/* inline maths inside a sentence */
+.math{font-family:var(--math);font-size:1.12em;white-space:nowrap}
+
+/* An annotated term: the term, an underbrace, and what it means. */
+/* The brace and label hang outside the term's box (negative margin), so annotated and plain terms
+   share one line; the equation pads itself to make room for them. */
+.ann{--ann:31px;display:inline-flex;flex-direction:column;align-items:center;margin-bottom:calc(-1 * var(--ann))}
+.eq:has(.ann:not(.over)){padding-bottom:35px}
+.eq:has(.ann.over){padding-top:35px}
+.ann>.br{align-self:stretch;height:7px;margin:4px 2px 0;border:1.5px solid var(--accent);border-top:0;border-radius:0 0 5px 5px}
+.ann>.l{margin-top:5px;font:600 12px/1.25 var(--sans);font-style:normal;color:var(--accent);text-align:center;white-space:nowrap}
+.ann.over{flex-direction:column-reverse;margin-bottom:0;margin-top:calc(-1 * var(--ann))}
+.ann.over>.br{margin:0 2px 4px;border:1.5px solid var(--accent);border-bottom:0;border-radius:5px 5px 0 0}
+.ann.over>.l{margin:0 0 5px}
+/* Two-line labels: <div class="eq two">. */
+.eq.two .ann{--ann:46px}
+.eq.two:has(.ann:not(.over)){padding-bottom:50px}
+.eq.two:has(.ann.over){padding-top:50px}
+.ann>:first-child{min-width:1.2em;text-align:center}
+.ann.g>.br{border-color:var(--gold)}
+.ann.g>.l{color:var(--gold-text)}
+.ann.g>:first-child{color:var(--gold-text)}
+
+/* "where" list under an equation: symbol, meaning. */
+.where{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;align-items:baseline;margin-top:16px;font-size:14.5px;line-height:1.4}
+.where dt{font:italic 18px/1.2 var(--math);color:var(--accent);text-align:right;white-space:nowrap}
+.where dt.up{font-style:normal}
+.where sub,.where sup{font-size:.62em;line-height:0}
+.where sub{vertical-align:-.3em}
+.where sup{vertical-align:.6em}
+.where dd{color:var(--text2)}
+
+/* Worked steps, numbered on a dotted line. Revealed one at a time when the list has data-steps. */
+.steps{list-style:none}
+.steps>li{position:relative;padding:0 0 18px 40px}
+.steps>li::before{counter-increment:step;content:counter(step);position:absolute;left:0;top:0;width:28px;height:28px;border:2px solid var(--edge);border-radius:50%;background:var(--paper);font:700 13px/24px var(--mono);text-align:center;color:var(--text)}
+.steps>li::after{content:"";position:absolute;left:13px;top:31px;bottom:3px;border-left:2px dotted var(--hair)}
+.steps>li:last-child{padding-bottom:4px}
+.steps>li:last-child::after{display:none}
+.steps{counter-reset:step}
+.say{display:block;min-height:28px;padding-top:2px;font-weight:650;font-size:15.5px;line-height:1.4}
+.calc{display:block;margin-top:6px;font:15px/1.6 var(--mono);color:var(--text)}
+.calc .op{font-family:var(--mono)}
+/* A plain-words line under a calculation, quiet (note) or in body ink (words):
+   <span class="calc note">Negative: the loss falls.</span> */
+.calc.note,.calc.words{margin-top:2px;font-family:var(--sans);font-size:14px}
+.calc.note{color:var(--text3)}
+.dim{color:var(--text3)}
+.steps>li.in{animation:write .32s ease-out both}
+@keyframes write{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.steps>li.in{animation:none}}
+
+/* A small table of numbers worked out (no outer box: rules only). */
+.tbl{width:100%;border-collapse:collapse;margin-top:8px;font:14.5px/1.4 var(--mono)}
+.tbl th{padding:0 6px 6px 0;font:600 12px/1.2 var(--sans);color:var(--text3);text-align:right;border-bottom:1.5px solid var(--edge)}
+.tbl td{padding:6px 6px 6px 0;text-align:right;border-bottom:1px solid var(--hair);white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .k{font-family:var(--sans);font-weight:600}
+
+/* The next-step button sits at the end of the dotted line. */
+.next{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;margin-top:6px;border:0;border-radius:8px;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:15.5px}
+.next span{font:600 13px var(--mono);opacity:.8}
+.next:active{opacity:.85}
+
+/* The answer: boxed in gold, as on an exam sheet; a key phrase gets a highlighter stroke. */
+.boxed{display:inline-block;padding:1px 9px;border:2px solid var(--gold);border-radius:4px;font-weight:700;color:var(--text)}
+.mark{box-shadow:inset 0 -.48em 0 var(--mark);padding:0 .08em}
+.gold{color:var(--gold-text)}
+.teal{color:var(--accent)}
+.bad{color:var(--danger)}
+
+/* Figures: drawn in ink and teal on the paper, gold for the one thing to notice. */
+.fig{margin-top:10px}
+.fig svg{display:block;width:100%;height:auto;overflow:visible}
+.fig figcaption{margin-top:8px;font-size:13.5px;line-height:1.4;color:var(--text2)}
+/* Font set on the svg, not on text, so a text class on a <g> reaches every label inside it. */
+svg{font-family:var(--sans);font-size:12px}
+svg text{fill:var(--text2)}
+svg .t-b,svg .t-b text{fill:var(--text);font-weight:700}
+svg .t-m,svg .t-m text{font-family:var(--mono)}
+svg .t-a,svg .t-a text{fill:var(--accent);font-weight:600}
+svg .t-g,svg .t-g text{fill:var(--gold-text);font-weight:700}
+svg .t-r,svg .t-r text{fill:var(--danger);font-weight:700}
+svg .ink{stroke:var(--text);fill:none;stroke-width:2}
+svg .axis{stroke:var(--text3);fill:none;stroke-width:1.5}
+svg .grid{stroke:var(--hair);fill:none;stroke-width:1}
+svg .line{stroke:var(--accent);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+svg .line-g{stroke:var(--gold);fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+svg .line-r{stroke:var(--danger);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+svg .dash{stroke-dasharray:4 4}
+svg .f-a{fill:var(--accent)}
+svg .f-m{fill:var(--mint)}
+svg .f-g{fill:var(--gold)}
+svg .f-r{fill:var(--danger)}
+svg .f-ink{fill:var(--text)}
+svg .f-p{fill:var(--paper)}
+svg .f-w{fill:var(--accent-wash)}
+svg .o-ink{stroke:var(--text);stroke-width:2}
+svg .o-a{stroke:var(--accent);stroke-width:2}
+svg .o-g{stroke:var(--gold);stroke-width:2.5}
+
+/* Short facts worth noticing: a symbol or number on the left, the fact on the right. */
+.facts{list-style:none;display:grid;gap:12px}
+.facts li{display:grid;grid-template-columns:76px 1fr;gap:12px;align-items:baseline}
+.facts .lhs{font:400 18px/1.3 var(--math);color:var(--accent);text-align:right;white-space:nowrap}
+.facts .lhs.m{font:600 14px/1.5 var(--mono)}
+.facts .lhs.bad{color:var(--danger)}
+.facts .lhs.gold{color:var(--gold-text)}
+.facts p{font-size:15px;line-height:1.45}
+
+/* The whole idea in one line, under a solid rule. */
+.oneline{margin-top:24px;padding-top:16px;border-top:2px solid var(--edge);font:600 17.5px/1.42 var(--serif)}
+
+/* Check yourself: tap one; it locks, shows the right one and says why. */
+.check .q{font-weight:650;font-size:16px;line-height:1.4}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.opts.col{grid-template-columns:1fr}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:8px 12px;border:1.5px solid var(--edge);border-radius:8px;background:var(--paper);font-weight:600;font-size:15px;line-height:1.3;text-align:left}
+.opt.m{font-family:var(--mono)}
+.opt::after{flex:none;font:700 16px var(--sans)}
+.opt.right{border-color:var(--accent);background:var(--accent-wash);color:var(--accent)}
+.opt.right::after{content:"\2713"}
+.opt.wrong{border-color:var(--danger);background:var(--danger-wash);color:var(--danger)}
+.opt.wrong::after{content:"\2715"}
+.opt.off{opacity:.5}
+.opt:disabled{cursor:default}
+.why{margin-top:12px;font-size:15px;line-height:1.45}
+.why b{margin-right:4px}
+.why .right{color:var(--accent)}
+.why .wrong{color:var(--danger)}
+
+</style>
+</head>
+<body>
+<main class="sheet">
+<style>
+/* The two rule lines are long: a size smaller on the narrowest phones. */
+@media (max-width:360px){.sheet .eq.pe{font-size:17px}}
+</style>
+<p class="hook">&ldquo;Dog bites man&rdquo; and &ldquo;man bites dog&rdquo; use the same three words. How does a Transformer tell them apart?</p>
+<p class="lede">Attention sees a set of words, not an order. So each position gets its own pattern of numbers, added to the word.</p>
+
+<section class="part">
+  <h2><span>01</span>The rule</h2>
+  <div class="eq sm pe" role="math" aria-label="P E of pos, 2 i equals sine of pos divided by 10000 to the power 2 i over d">
+    <span class="ann"><span><span class="fn">PE</span>(<span class="v">pos</span>, 2<span class="v">i</span>)</span><span class="br"></span><span class="l">even slots: sin</span></span>
+    <span class="op">=</span>
+    <span style="white-space:nowrap"><span class="fn">sin</span><span class="paren">(</span>
+    <span class="frac">
+      <span><span class="v">pos</span></span>
+      <span class="ann g"><span>10000<sup>2<span class="v">i</span>/<span class="v">d</span></sup></span><span class="br"></span><span class="l">sets the speed</span></span>
+    </span>
+    <span class="paren">)</span></span>
+  </div>
+  <div class="eq sm pe" role="math" aria-label="P E of pos, 2 i plus 1 equals cosine of the same">
+    <span class="ann"><span><span class="fn">PE</span>(<span class="v">pos</span>, 2<span class="v">i</span>+1)</span><span class="br"></span><span class="l">odd slots: cos</span></span>
+    <span class="op">=</span>
+    <span style="white-space:nowrap"><span class="fn">cos</span><span class="paren">(</span>
+    <span class="frac">
+      <span><span class="v">pos</span></span>
+      <span>10000<sup>2<span class="v">i</span>/<span class="v">d</span></sup></span>
+    </span>
+    <span class="paren">)</span></span>
+  </div>
+  <dl class="where">
+    <dt>pos</dt><dd>the word&rsquo;s place: 0, 1, 2, &hellip;</dd>
+    <dt>i</dt><dd>which pair of slots: 0 for slots 0 and 1, 1 for slots 2 and 3</dd>
+    <dt>d</dt><dd>numbers per vector, here 4</dd>
+  </dl>
+</section>
+
+<section class="part">
+  <h2><span>02</span>Work it through</h2>
+  <ol class="steps" data-steps id="work">
+    <li>
+      <span class="say">Find the two divisors for <span class="math"><span class="v">d</span> = 4</span></span>
+      <span class="calc">i = 0: 10000<sup>0/4</sup> = <b>1</b></span>
+      <span class="calc" style="margin-top:0">i = 1: 10000<sup>2/4</sup> = <b>100</b></span>
+      <span class="calc note">So the slots are sin(pos), cos(pos), sin(pos/100), cos(pos/100).</span>
+    </li>
+    <li>
+      <span class="say">Fill in position 1</span>
+      <span class="calc">sin 1 &nbsp;&nbsp;&nbsp;= <b>0.84</b></span>
+      <span class="calc" style="margin-top:0">cos 1 &nbsp;&nbsp;&nbsp;= <b>0.54</b></span>
+      <span class="calc" style="margin-top:0">sin 0.01 = <b>0.01</b></span>
+      <span class="calc" style="margin-top:0">cos 0.01 = <b>1.00</b></span>
+      <span class="calc note">Angles are in radians. So position 1 is [0.84, 0.54, 0.01, 1.00].</span>
+    </li>
+    <li>
+      <span class="say">Every position gets its own vector</span>
+      <table class="tbl" aria-label="Position vectors for positions 0 to 3">
+        <tr><th>pos</th><th>sin</th><th>cos</th><th>sin /100</th><th>cos /100</th></tr>
+        <tr><td>0</td><td>0.00</td><td>1.00</td><td>0.00</td><td>1.00</td></tr>
+        <tr><td>1</td><td>0.84</td><td>0.54</td><td>0.01</td><td>1.00</td></tr>
+        <tr><td>2</td><td>0.91</td><td>&minus;0.42</td><td>0.02</td><td>1.00</td></tr>
+        <tr><td>3</td><td>0.14</td><td>&minus;0.99</td><td>0.03</td><td>1.00</td></tr>
+      </table>
+    </li>
+    <li>
+      <span class="say">Add it to the word&rsquo;s vector</span>
+      <table class="tbl" aria-label="The word dog plus the position vector at positions 1 and 3">
+        <tr><th></th><th>slot 0</th><th>slot 1</th><th>slot 2</th><th>slot 3</th></tr>
+        <tr><td class="k">dog</td><td>0.20</td><td>0.50</td><td>&minus;0.10</td><td>0.30</td></tr>
+        <tr><td class="k">+ pos 1</td><td><b class="gold">1.04</b></td><td><b class="gold">1.04</b></td><td>&minus;0.09</td><td>1.30</td></tr>
+        <tr><td class="k">+ pos 3</td><td><b class="gold">0.34</b></td><td><b class="gold">&minus;0.49</b></td><td>&minus;0.07</td><td>1.30</td></tr>
+      </table>
+      <span class="calc note" style="margin-top:6px">Same word, two different inputs. The fast slots changed most.</span>
+    </li>
+  </ol>
+</section>
+
+<section class="part" data-after="work">
+  <h2><span>03</span>Two speeds</h2>
+  <figure class="fig">
+    <svg viewBox="0 0 282 166" role="img" aria-label="Two waves over positions 0 to 7. The fast wave, sin of pos, swings between 1 and minus 1, with dog's positions 1 and 3 marked in gold at 0.84 and 0.14. The slow wave, sin of pos over 100, barely rises from 0 to 0.07.">
+      <line x1="30" y1="20" x2="270" y2="20" class="grid dash"/>
+      <line x1="30" y1="120" x2="270" y2="120" class="grid dash"/>
+      <text x="22" y="24" text-anchor="end" class="t-m">1</text>
+      <text x="22" y="74" text-anchor="end" class="t-m">0</text>
+      <text x="22" y="124" text-anchor="end" class="t-m">&minus;1</text>
+      <line x1="30" y1="70" x2="270" y2="66.5" class="line dash"/>
+      <polyline class="line" points="30.0,70.0 33.4,65.0 36.9,60.1 40.3,55.2 43.7,50.5 47.1,46.0 50.6,41.8 54.0,37.8 57.4,34.1 60.9,30.8 64.3,27.9 67.7,25.4 71.1,23.4 74.6,21.8 78.0,20.7 81.4,20.1 84.9,20.0 88.3,20.4 91.7,21.3 95.1,22.7 98.6,24.5 102.0,26.8 105.4,29.6 108.9,32.7 112.3,36.2 115.7,40.1 119.1,44.2 122.6,48.6 126.0,53.3 129.4,58.0 132.9,62.9 136.3,67.9 139.7,72.9 143.1,77.9 146.6,82.8 150.0,87.5 153.4,92.1 156.9,96.5 160.3,100.6 163.7,104.4 167.1,107.8 170.6,110.9 174.0,113.6 177.4,115.8 180.9,117.6 184.3,118.9 187.7,119.7 191.1,120.0 194.6,119.8 198.0,119.1 201.4,117.9 204.9,116.3 208.3,114.2 211.7,111.6 215.1,108.6 218.6,105.3 222.0,101.6 225.4,97.5 228.9,93.2 232.3,88.7 235.7,84.0 239.1,79.1 242.6,74.2 246.0,69.2 249.4,64.2 252.9,59.2 256.3,54.4 259.7,49.8 263.1,45.3 266.6,41.1 270.0,37.2"/>
+      <g class="f-a">
+        <circle cx="30" cy="70" r="3"/><circle cx="64.3" cy="69.5" r="3"/><circle cx="98.6" cy="69" r="3"/><circle cx="132.9" cy="68.5" r="3"/>
+        <circle cx="167.1" cy="68" r="3"/><circle cx="201.4" cy="67.5" r="3"/><circle cx="235.7" cy="67" r="3"/><circle cx="270" cy="66.5" r="3"/>
+      </g>
+      <g class="f-ink">
+        <circle cx="30" cy="70" r="4.5"/><circle cx="98.6" cy="24.5" r="4.5"/><circle cx="167.1" cy="107.8" r="4.5"/>
+        <circle cx="201.4" cy="117.9" r="4.5"/><circle cx="235.7" cy="84" r="4.5"/><circle cx="270" cy="37.2" r="4.5"/>
+      </g>
+      <circle cx="64.3" cy="27.9" r="6" class="f-g"/>
+      <circle cx="132.9" cy="62.9" r="6" class="f-g"/>
+      <text x="74" y="44" class="t-g t-m">0.84</text>
+      <text x="142" y="57" class="t-g t-m">0.14</text>
+      <text x="36" y="90" class="t-a">sin(pos/100)</text>
+      <text x="36" y="104">slow</text>
+      <text x="191" y="138" text-anchor="middle" class="t-a">sin(pos), fast</text>
+      <text class="t-m" text-anchor="middle" x="30" y="158">0</text><text class="t-m" text-anchor="middle" x="64.3" y="158">1</text><text class="t-m" text-anchor="middle" x="98.6" y="158">2</text><text class="t-m" text-anchor="middle" x="132.9" y="158">3</text>
+        <text class="t-m" text-anchor="middle" x="167.1" y="158">4</text><text class="t-m" text-anchor="middle" x="201.4" y="158">5</text><text class="t-m" text-anchor="middle" x="235.7" y="158">6</text><text class="t-m" text-anchor="middle" x="270" y="158">7</text>
+      
+    </svg>
+    <figcaption>Positions 0 to 7. Gold: dog at positions 1 and 3. The slow wave barely moves here.</figcaption>
+  </figure>
+  <ul class="facts" style="margin-top:16px">
+    <li><span class="lhs m">6.28</span><p>The fast pair comes back round every 2&pi; &asymp; 6.28 positions. It tells <span class="mark">near neighbours</span> apart.</p></li>
+    <li><span class="lhs m">628</span><p>The slow pair takes 628 positions to come round. It tells far-apart positions apart.</p></li>
+    <li><span class="lhs m">512</span><p>The original Transformer used <span class="math"><span class="v">d</span> = 512</span>: 256 pairs, each slower than the last.</p></li>
+  </ul>
+  <p class="oneline">Add a pattern of sine and cosine waves to each word&rsquo;s vector. <span class="mark">Same word, different place, different input.</span></p>
+</section>
+
+<section class="part check" data-after="work">
+  <h2><span>04</span>Check yourself</h2>
+  <p class="q">Without positional encoding, do &ldquo;dog bites man&rdquo; and &ldquo;man bites dog&rdquo; look different to attention?</p>
+  <div class="opts col">
+    <button type="button" class="opt" data-right>No: it sees the same three words</button>
+    <button type="button" class="opt">Yes: the words come in a different order</button>
+    <button type="button" class="opt">Yes: &ldquo;dog&rdquo; gets a new vector in each</button>
+    <button type="button" class="opt">Only when the sentence is long</button>
+  </div>
+  <p class="why"><b class="verdict"></b>Attention compares every word with every other, whatever the order. Without position vectors, &ldquo;dog&rdquo; is the same input in both sentences.</p>
+</section>
+</main>
+<script>
+// The board kit's behaviour (demo/boards/README.md): worked steps one tap at a time, and the
+// check-yourself question. No network, no storage; the page works the same every time it opens.
+(function () {
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // <ol class="steps" data-steps>: the first step shows, a button under it reveals the rest. Elements
+  // with data-after="<list id>" appear once the last step is out.
+  Array.prototype.forEach.call(document.querySelectorAll('ol[data-steps]'), function (list) {
+    var items = Array.prototype.slice.call(list.children);
+    if (items.length < 2) return;
+    var after = list.id ? Array.prototype.slice.call(document.querySelectorAll('[data-after="' + list.id + '"]')) : [];
+    var shown = 1;
+    items.forEach(function (li, i) { if (i > 0) li.hidden = true; });
+    after.forEach(function (el) { el.hidden = true; });
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'next';
+    var live = document.createElement('p');
+    live.setAttribute('aria-live', 'polite');
+    live.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)';
+    function label() {
+      button.innerHTML = 'Next step <span>' + (shown + 1) + ' of ' + items.length + '</span>';
+    }
+    label();
+    list.parentNode.insertBefore(button, list.nextSibling);
+    list.parentNode.insertBefore(live, button.nextSibling);
+    button.addEventListener('click', function () {
+      var li = items[shown++];
+      li.hidden = false;
+      if (!reduce) li.classList.add('in');
+      live.textContent = 'Step ' + shown + ': ' + (li.querySelector('.say') || li).textContent;
+      if (shown >= items.length) {
+        button.remove();
+        after.forEach(function (el) { el.hidden = false; });
+      } else {
+        label();
+      }
+    });
+  });
+
+  // <div class="check">: options are .opt buttons, the right one has data-right; .why explains.
+  Array.prototype.forEach.call(document.querySelectorAll('.check'), function (box) {
+    var options = box.querySelectorAll('.opt');
+    var why = box.querySelector('.why');
+    if (why) {
+      why.hidden = true;
+      why.setAttribute('aria-live', 'polite');
+    }
+    Array.prototype.forEach.call(options, function (option) {
+      option.addEventListener('click', function () {
+        var right = option.hasAttribute('data-right');
+        Array.prototype.forEach.call(options, function (other) {
+          other.disabled = true;
+          if (other.hasAttribute('data-right')) other.classList.add('right');
+          else if (other !== option) other.classList.add('off');
+        });
+        if (!right) option.classList.add('wrong');
+        if (why) {
+          var verdict = why.querySelector('.verdict');
+          if (verdict) {
+            verdict.textContent = right ? 'Right.' : 'Not quite.';
+            verdict.className = 'verdict ' + (right ? 'right' : 'wrong');
+          }
+          why.hidden = false;
+        }
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

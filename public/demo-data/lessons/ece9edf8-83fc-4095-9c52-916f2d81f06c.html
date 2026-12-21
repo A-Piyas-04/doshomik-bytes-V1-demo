@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build a neuron</title>
+<style>
+:root,[data-theme="light"]{--bg:#F4F7F8;--surface:#FFFFFF;--elevated:#E9EFF1;--border:#DCE3E6;--divider:#E8EDEF;--text:#151820;--text2:#4A4F58;--text3:#66707A;--accent:#0B7A8C;--on-accent:#FFFFFF;--accent-wash:#DDF1F3;--mint:#2BB3C0;--gold:#EBA10A;--gold-wash:#FFF3D6;--gold-text:#8A5A00;--danger:#D33A40}
+[data-theme="dark"]{--bg:#151820;--surface:#1D2229;--elevated:#272D35;--border:#2F3640;--divider:#252B33;--text:#EEF2F4;--text2:#AAB4BB;--text3:#8D979F;--accent:#2BB3C0;--on-accent:#151820;--accent-wash:rgba(43,179,192,0.16);--mint:#2BB3C0;--gold:#EBA10A;--gold-wash:rgba(235,161,10,0.16);--gold-text:#F5C96B;--danger:#EF5A5F}
+:root{--ink:#151820;--track:var(--border);--ring:var(--bg);--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;padding:8px 16px 24px;background:var(--bg);color:var(--text);font:400 15px/1.45 var(--sans);-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:pointer;-webkit-user-select:none;user-select:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.blk{background:var(--surface);border:1px solid var(--border);border-radius:12px}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+svg .m{font-family:var(--mono)}
+
+/* neuron figure */
+.fig{padding:10px 14px 12px}
+.n-in{fill:var(--elevated);stroke:var(--border)}
+.n-sum{fill:var(--accent-wash);stroke:var(--accent);stroke-width:2}
+.n-act{fill:var(--surface);stroke:var(--accent);stroke-width:1.5}
+.n-out{fill:var(--gold)}
+.e{fill:none}
+.e.pos{stroke:var(--accent);stroke-linecap:round}
+.e.neg{stroke:var(--text3);stroke-dasharray:6 5}
+.e.zero{stroke:var(--text3);stroke-dasharray:2 4}
+.e-flow{stroke:var(--accent);stroke-width:2;fill:none}
+.halo{paint-order:stroke fill;stroke:var(--surface);stroke-width:6px;stroke-linejoin:round}
+.lbg{fill:var(--surface)}
+.t-sym{fill:var(--text2);font-size:13px}
+.t-val{fill:var(--text);font-size:13px;font-weight:700}
+.t-val.pos{fill:var(--accent)}
+.t-val.neg{fill:var(--text2)}
+.t-in{fill:var(--text);font-size:13px;font-weight:700}
+.t-sig{fill:var(--accent);font-size:21px;font-weight:600}
+.t-act{fill:var(--accent);font-size:13px;font-weight:700}
+.t-out{fill:var(--ink);font-size:13px;font-weight:700}
+.t-cap{fill:var(--text2);font-size:12px}
+
+.eq{margin-top:8px;padding-top:10px;border-top:1px solid var(--divider);font-size:13px;line-height:1.65}
+.eq p{margin:0}
+.eq .sym{color:var(--text2)}
+.eq .sub{padding-left:4ch;text-indent:-2ch}
+.eq b{font-weight:700}
+.eq .out{color:var(--gold-text);font-size:16px}
+
+/* activation plot */
+.plot{margin-top:10px;padding:8px 10px 6px}
+.grid{stroke:var(--divider);stroke-width:1}
+.axis{stroke:var(--border);stroke-width:1.5}
+.tick{fill:var(--text3);font-size:12px}
+.curve{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round}
+.guide{stroke:var(--text3);stroke-width:1;stroke-dasharray:3 3}
+.dot{fill:var(--gold);stroke:var(--surface);stroke-width:2.5}
+.pname{fill:var(--text2);font-size:12px}
+
+/* controls */
+.seg{display:flex;margin-top:14px;border:1px solid var(--border);border-radius:8px;background:var(--surface);overflow:hidden}
+.seg button{flex:1;min-height:44px;border:0;border-left:1px solid var(--border);background:transparent;font-size:14px;font-weight:600;color:var(--text2)}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.seg button[aria-pressed="true"]+button{border-left-color:var(--accent)}
+.seg button:focus-visible{outline-offset:-4px;outline-color:var(--on-accent)}
+.sl{margin-top:6px}
+.row{display:flex;align-items:center;gap:6px}
+.lab{width:30px;flex:none;font-size:16px;font-weight:700}
+.val{width:46px;flex:none;text-align:right;font-size:16px;font-weight:700}
+
+.rng{position:relative;flex:1;min-width:0;height:44px}
+.rng .tr{position:absolute;left:14px;right:14px;top:18px;height:8px;border-radius:4px;background:var(--track)}
+.rng .tr i{position:absolute;top:0;bottom:0;border-radius:4px;background:var(--accent)}
+.rng .tr i.neg{background:var(--text3)}
+.rng .tr b{position:absolute;left:50%;top:-4px;width:2px;height:16px;margin-left:-1px;border-radius:1px;background:var(--text3)}
+.rng input{position:absolute;left:0;top:0;width:100%;height:44px;margin:0;padding:0;background:transparent;-webkit-appearance:none;appearance:none;touch-action:manipulation;cursor:pointer}
+.rng input:focus{outline:none}
+.rng input::-webkit-slider-runnable-track{height:8px;background:transparent;border:0}
+.rng input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;background:var(--accent);border:3px solid var(--ring)}
+.rng input::-moz-range-track{height:8px;background:transparent;border:0}
+.rng input::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--accent);border:3px solid var(--ring);box-sizing:border-box}
+.rng input:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 2px var(--accent)}
+.rng input:focus-visible::-moz-range-thumb{box-shadow:0 0 0 2px var(--accent)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* paper: written by demo/boards/paper.mts */
+:root,[data-theme="light"]{--edge:#151820;--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .42 0 0 0 0 .46 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .1 0 0 0 0 .13 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.06'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E")}
+[data-theme="dark"]{--edge:#C9D3D8;--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.05'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E")}
+.blk{background-color:var(--surface);background-image:var(--grain);background-size:240px 240px;border:2px solid var(--edge);border-radius:6px}
+.seg{border-color:var(--edge)}
+/* /paper */
+</style>
+</head>
+<body>
+
+<section class="blk fig">
+  <svg id="net" viewBox="0 0 332 126" role="img" aria-label="A neuron">
+    <line id="eb" class="e" x1="166" y1="4" x2="166" y2="47"/>
+    <line id="e1" class="e" x1="64" y1="39" x2="145" y2="63"/>
+    <line id="e2" class="e" x1="64" y1="99" x2="145" y2="75"/>
+    <line class="e-flow" x1="188" y1="69" x2="206" y2="69"/>
+    <line class="e-flow" x1="268" y1="69" x2="284" y2="69"/>
+
+    <text x="10" y="39" text-anchor="middle" class="t-sym">x<tspan font-size="10" dy="3">1</tspan></text>
+    <text x="10" y="109" text-anchor="middle" class="t-sym">x<tspan font-size="10" dy="3">2</tspan></text>
+    <circle class="n-in" cx="44" cy="34" r="19"/>
+    <circle class="n-in" cx="44" cy="104" r="19"/>
+    <text class="t-in m" x="44" y="38.5" text-anchor="middle">1.0</text>
+    <text class="t-in m" x="44" y="108.5" text-anchor="middle">0.5</text>
+
+    <rect id="r1" class="lbg" rx="4"/>
+    <text id="t1" x="101" y="54.5" text-anchor="middle"><tspan class="t-sym">w&#8321; </tspan><tspan id="l1" class="t-val m">0.8</tspan></text>
+    <rect id="r2" class="lbg" rx="4"/>
+    <text id="t2" x="101" y="92.5" text-anchor="middle"><tspan class="t-sym">w&#8322; </tspan><tspan id="l2" class="t-val m">0.6</tspan></text>
+    <text class="halo" x="175" y="19" text-anchor="start"><tspan class="t-sym">b </tspan><tspan id="lb" class="t-val m">0.2</tspan></text>
+
+    <circle class="n-sum" cx="166" cy="69" r="22"/>
+    <text class="t-sig" x="166" y="76.5" text-anchor="middle">&#931;</text>
+    <text id="zcap" class="t-cap m" x="166" y="113" text-anchor="middle">z = 0.70</text>
+
+    <rect class="n-act" x="206" y="51" width="62" height="36" rx="8"/>
+    <text id="actname" class="t-act" x="237" y="73.5" text-anchor="middle">Sigmoid</text>
+
+    <circle class="n-out" cx="306" cy="69" r="23"/>
+    <text id="outv" class="t-out m" x="306" y="73.5" text-anchor="middle">0.67</text>
+    <text class="t-cap" x="306" y="113" text-anchor="middle">output</text>
+  </svg>
+
+  <div class="eq mono" id="eq" aria-live="polite">
+    <p class="sym">z = w&#8321;&#183;x&#8321; + w&#8322;&#183;x&#8322; + b</p>
+    <p class="sub" id="eqz"></p>
+    <p id="eqo"></p>
+  </div>
+</section>
+
+<section class="blk plot">
+  <svg id="plot" viewBox="0 0 330 112" role="img" aria-label="Activation curve">
+    <g id="pgrid"></g>
+    <line class="axis" id="zax" x1="28" x2="322"/>
+    <line class="axis" x1="176" x2="176" y1="6" y2="90"/>
+    <text class="tick m" x="40.8" y="106" text-anchor="middle">&#8722;5</text>
+    <text class="tick m" x="176" y="106" text-anchor="middle">0</text>
+    <text class="tick m" x="311.2" y="106" text-anchor="middle">5</text>
+    <text id="zlab" class="tick" x="320" text-anchor="end">z</text>
+    <text id="pname" class="pname m" x="34" y="18">sigmoid(z)</text>
+    <path id="curve" class="curve"/>
+    <line id="guide" class="guide"/>
+    <circle id="dot" class="dot" r="6.5"/>
+  </svg>
+</section>
+
+<div class="seg" role="group" aria-label="Activation function">
+  <button type="button" data-f="relu" aria-pressed="false">ReLU</button>
+  <button type="button" data-f="sigmoid" aria-pressed="true">Sigmoid</button>
+  <button type="button" data-f="tanh" aria-pressed="false">Tanh</button>
+</div>
+
+<div class="sl">
+  <div class="row">
+    <label class="lab mono" for="w1">w&#8321;</label>
+    <div class="rng"><div class="tr"><b></b><i></i></div><input id="w1" type="range" min="-2" max="2" step="0.1" value="0.8" aria-label="Weight w1"></div>
+    <output class="val mono" id="w1v" for="w1">0.8</output>
+  </div>
+  <div class="row">
+    <label class="lab mono" for="w2">w&#8322;</label>
+    <div class="rng"><div class="tr"><b></b><i></i></div><input id="w2" type="range" min="-2" max="2" step="0.1" value="-0.6" aria-label="Weight w2"></div>
+    <output class="val mono" id="w2v" for="w2">&#8722;0.6</output>
+  </div>
+  <div class="row">
+    <label class="lab mono" for="b">b</label>
+    <div class="rng"><div class="tr"><b></b><i></i></div><input id="b" type="range" min="-2" max="2" step="0.1" value="0.2" aria-label="Bias b"></div>
+    <output class="val mono" id="bv" for="b">0.2</output>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var X1 = 1.0, X2 = 0.5;
+  var FN = {
+    relu: { name: 'ReLU', call: 'ReLU', f: function (z) { return Math.max(0, z); }, lo: -0.6, hi: 5.4, ticks: [0, 2.5, 5] },
+    sigmoid: { name: 'Sigmoid', call: 'sigmoid', f: function (z) { return 1 / (1 + Math.exp(-z)); }, lo: -0.15, hi: 1.15, ticks: [0, 0.5, 1] },
+    tanh: { name: 'Tanh', call: 'tanh', f: function (z) { return Math.tanh(z); }, lo: -1.3, hi: 1.3, ticks: [-1, 0, 1] }
+  };
+  var S = { w1: 0.8, w2: -0.6, b: 0.2, f: 'sigmoid' };
+  var $ = function (id) { return document.getElementById(id); };
+  var MINUS = '−';
+
+  function fmt(v, d) {
+    if (Math.abs(v) < 0.5 * Math.pow(10, -d)) v = 0;
+    return v.toFixed(d).replace('-', MINUS);
+  }
+  function paren(v) { return v < -0.04 ? '(' + fmt(v, 1) + ')' : fmt(v, 1); }
+
+  /* edges in the neuron figure */
+  function styleEdge(line, label, w, bg) {
+    var a = Math.abs(w);
+    var kind = a < 0.05 ? 'zero' : (w > 0 ? 'pos' : 'neg');
+    line.setAttribute('class', 'e ' + kind);
+    line.setAttribute('stroke-width', (1.25 + 2.5 * a).toFixed(2));
+    label.textContent = fmt(w, 1);
+    label.setAttribute('class', 't-val m ' + (kind === 'pos' ? 'pos' : 'neg'));
+    if (bg) {
+      var bb;
+      try { bb = label.parentNode.getBBox(); } catch (e) { bb = null; }
+      if (!bb || !bb.width) { /* not laid out yet (hidden frame): estimate */
+        var tx = label.parentNode, cx = +tx.getAttribute('x'), by = +tx.getAttribute('y');
+        bb = { x: cx - 26, y: by - 12, width: 52, height: 16 };
+      }
+      bg.setAttribute('x', (bb.x - 5).toFixed(1)); bg.setAttribute('y', (bb.y - 1).toFixed(1));
+      bg.setAttribute('width', (bb.width + 10).toFixed(1)); bg.setAttribute('height', (bb.height + 2).toFixed(1));
+    }
+  }
+
+  /* activation plot geometry */
+  var PX0 = 30, PX1 = 322, PY0 = 8, PY1 = 88, ZR = 5.4;
+  function sx(z) { return PX0 + (z + ZR) / (2 * ZR) * (PX1 - PX0); }
+  function sy(v) { var F = FN[S.f]; return PY1 - (v - F.lo) / (F.hi - F.lo) * (PY1 - PY0); }
+
+  function drawPlotFrame() {
+    var F = FN[S.f], g = $('pgrid'), ns = 'http://www.w3.org/2000/svg';
+    while (g.firstChild) g.removeChild(g.firstChild);
+    F.ticks.forEach(function (t) {
+      var y = sy(t);
+      if (t !== 0) {
+        var l = document.createElementNS(ns, 'line');
+        l.setAttribute('class', 'grid');
+        l.setAttribute('x1', PX0); l.setAttribute('x2', PX1);
+        l.setAttribute('y1', y); l.setAttribute('y2', y);
+        g.appendChild(l);
+      }
+      var tx = document.createElementNS(ns, 'text');
+      tx.setAttribute('class', 'tick m');
+      tx.setAttribute('x', 22); tx.setAttribute('y', y + 4);
+      tx.setAttribute('text-anchor', 'end');
+      tx.textContent = fmt(t, t % 1 ? 1 : 0);
+      g.appendChild(tx);
+    });
+    var zy = sy(0);
+    $('zax').setAttribute('y1', zy); $('zax').setAttribute('y2', zy);
+    $('zlab').setAttribute('y', zy - 6);
+    var d = '';
+    for (var i = 0; i <= 160; i++) {
+      var z = -ZR + i * (2 * ZR / 160);
+      d += (i ? 'L' : 'M') + sx(z).toFixed(1) + ' ' + sy(F.f(z)).toFixed(1);
+    }
+    $('curve').setAttribute('d', d);
+    $('pname').textContent = F.call + '(z)';
+  }
+
+  function render() {
+    var F = FN[S.f];
+    var z = Math.round((S.w1 * X1 + S.w2 * X2 + S.b) * 1e6) / 1e6;
+    var y = F.f(z);
+
+    styleEdge($('e1'), $('l1'), S.w1, $('r1'));
+    styleEdge($('e2'), $('l2'), S.w2, $('r2'));
+    styleEdge($('eb'), $('lb'), S.b);
+    $('zcap').textContent = 'z = ' + fmt(z, 2);
+    $('actname').textContent = F.name;
+    $('outv').textContent = fmt(y, 2);
+    $('net').setAttribute('aria-label',
+      'Neuron. Inputs x1 = 1.0 and x2 = 0.5, weights ' + fmt(S.w1, 1) + ' and ' + fmt(S.w2, 1) +
+      ', bias ' + fmt(S.b, 1) + '. Sum z = ' + fmt(z, 2) + ', ' + F.name + ', output ' + fmt(y, 2) + '.');
+
+    $('eqz').innerHTML = '= ' + paren(S.w1) + '&#183;1.0 + ' + paren(S.w2) + '&#183;0.5 + ' + paren(S.b) +
+      ' = <b>' + fmt(z, 2) + '</b>';
+    $('eqo').innerHTML = 'output = f(z) = ' + F.call + '(' + fmt(z, 2) + ') = <b class="out">' + fmt(y, 2) + '</b>';
+
+    var cx = sx(z), cy = sy(y);
+    $('dot').setAttribute('cx', cx.toFixed(1)); $('dot').setAttribute('cy', cy.toFixed(1));
+    var g = $('guide');
+    g.setAttribute('x1', cx.toFixed(1)); g.setAttribute('x2', cx.toFixed(1));
+    g.setAttribute('y1', cy.toFixed(1)); g.setAttribute('y2', sy(0).toFixed(1));
+    $('plot').setAttribute('aria-label', F.name + ' curve. The current point is at z = ' + fmt(z, 2) + ', f(z) = ' + fmt(y, 2) + '.');
+  }
+
+  /* sliders: fill grows from 0 towards the thumb */
+  function paintSlider(input) {
+    var min = +input.min, max = +input.max, v = +input.value;
+    var f = (v - min) / (max - min), z = (0 - min) / (max - min);
+    var fill = input.parentNode.querySelector('i');
+    fill.style.left = (Math.min(f, z) * 100) + '%';
+    fill.style.width = (Math.abs(f - z) * 100) + '%';
+    fill.className = v < 0 ? 'neg' : '';
+  }
+
+  ['w1', 'w2', 'b'].forEach(function (k) {
+    var input = $(k), out = $(k + 'v');
+    var sync = function () {
+      var v = Math.round(parseFloat(input.value) * 10) / 10;
+      S[k] = v;
+      out.textContent = fmt(v, 1);
+      paintSlider(input);
+      render();
+    };
+    input.addEventListener('input', sync);
+    input.value = S[k];
+    sync();
+  });
+
+  var segs = document.querySelectorAll('.seg button');
+  Array.prototype.forEach.call(segs, function (btn) {
+    btn.addEventListener('click', function () {
+      S.f = btn.getAttribute('data-f');
+      Array.prototype.forEach.call(segs, function (b) { b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
+      drawPlotFrame();
+      render();
+    });
+  });
+
+  drawPlotFrame();
+  render();
+})();
+</script>
+</body>
+</html>

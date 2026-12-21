@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Transformer block</title>
+<style>
+:root,[data-theme="light"]{--bg:#F4F7F8;--surface:#FFFFFF;--elevated:#E9EFF1;--border:#DCE3E6;--divider:#E8EDEF;--text:#151820;--text2:#4A4F58;--text3:#66707A;--accent:#0B7A8C;--on-accent:#FFFFFF;--accent-wash:#DDF1F3;--mint:#2BB3C0;--gold:#EBA10A;--gold-wash:#FFF3D6;--gold-text:#8A5A00;--danger:#D33A40}
+[data-theme="dark"]{--bg:#151820;--surface:#1D2229;--elevated:#272D35;--border:#2F3640;--divider:#252B33;--text:#EEF2F4;--text2:#AAB4BB;--text3:#8D979F;--accent:#2BB3C0;--on-accent:#151820;--accent-wash:rgba(43,179,192,0.16);--mint:#2BB3C0;--gold:#EBA10A;--gold-wash:rgba(235,161,10,0.16);--gold-text:#F5C96B;--danger:#EF5A5F}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:8px 16px 24px}
+.m{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace}
+svg{display:block;max-width:100%;height:auto;overflow:visible}
+.lead{margin-bottom:14px}
+.r{display:grid;grid-template-columns:156px 1fr;column-gap:14px}
+.d{position:relative;padding:10px 0 16px}
+.t{padding:9px 0 16px;font-size:14px;line-height:1.42}
+.t b{font-weight:700}
+/* spine through the middle of the boxes (x = 88) */
+.sp::before{content:"";position:absolute;left:87px;top:0;bottom:0;width:2px;background:var(--accent)}
+.sp.first::before{top:44px}
+.sp.end::before{bottom:auto;height:10px}
+/* boxes */
+.bx{position:relative;z-index:1;margin-left:24px;width:128px;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;font-weight:700;line-height:1.2}
+.bx::before{content:"";position:absolute;left:58px;top:-8px;border-top:8px solid var(--accent);border-left:6px solid transparent;border-right:6px solid transparent}
+.plain{background:var(--surface);border:1.5px solid var(--border);height:46px}
+.plain::before,.norm::before,.out::before{top:-9.5px;left:56.5px}
+.main{background:var(--accent);color:var(--on-accent);height:46px}
+.norm{background:var(--surface);border:1.5px solid var(--accent);height:32px;font-weight:600}
+.out{background:var(--surface);border:2px solid var(--gold);height:auto;padding:8px 0 6px;display:block}
+.out::before{top:-10px;left:56px}
+/* the block: a teal wash with the skip lines on its left */
+.w{background:var(--accent-wash)}
+.w.top{border-radius:10px 10px 0 0}
+.w.bot{border-radius:0 0 10px 10px}
+.xn{position:relative;z-index:1;display:inline-block;margin-left:10px;font-size:18px;font-weight:700;color:var(--accent);line-height:1}
+.br{height:24px;padding:0}
+.br::after{content:"";position:absolute;left:9px;top:10px;bottom:0;width:79px;border-top:2px solid var(--accent);border-left:2px solid var(--accent);border-top-left-radius:8px}
+.br i{position:absolute;z-index:1;left:84px;top:7px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.rail::after{content:"";position:absolute;left:9px;top:0;bottom:0;width:2px;background:var(--accent)}
+.re::after{content:"";position:absolute;left:9px;top:0;height:27px;width:15px;border-left:2px solid var(--accent);border-bottom:2px solid var(--accent);border-bottom-left-radius:8px}
+.re .bx::after{content:"";position:absolute;left:-8.5px;top:calc(50% - 5px);border-left:7px solid var(--accent);border-top:5px solid transparent;border-bottom:5px solid transparent}
+.note{margin-top:18px;padding-top:12px;border-top:1px solid var(--border);font-size:13px;line-height:1.45;color:var(--text2)}
+.note p+p{margin-top:6px}
+/* svg */
+.chip{fill:var(--surface);stroke:var(--border);stroke-width:1.5}
+.ct{fill:var(--text);font-size:13px}
+.bus{stroke:var(--accent);stroke-width:2;fill:none}
+.pl{fill:var(--text2);font-size:13px}.plg{fill:var(--gold-text);font-size:13px;font-weight:700}
+.pb{fill:var(--accent)}.pbg{fill:var(--gold)}
+/* paper: written by demo/boards/paper.mts */
+:root,[data-theme="light"]{--edge:#151820;--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .42 0 0 0 0 .46 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .1 0 0 0 0 .13 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.06'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E")}
+[data-theme="dark"]{--edge:#C9D3D8;--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.05'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E")}
+.plain{border-color:var(--edge)}
+/* /paper */
+</style>
+</head>
+<body>
+<p class="lead">Data flows down the page. The shaded part is one block; the model stacks <b>N</b> of them, one after another.</p>
+<div role="img" aria-label="Tokens are embedded and given positions, then pass through N blocks of multi-head attention and feed-forward, each followed by add and norm with a skip connection around it, then a linear layer and softmax give next-token probabilities.">
+<div class="r"><div class="d sp first" style="padding-top:0"><svg width="156" height="44" viewBox="0 0 156 44" role="img" aria-label="Three input tokens: The, cat, sat">
+<g class="m">
+<rect class="chip" x="25.75" y="0.75" width="40" height="24.5" rx="6"/><text class="ct" x="45.75" y="17.5" text-anchor="middle">The</text>
+<rect class="chip" x="68" y="0.75" width="40" height="24.5" rx="6"/><text class="ct" x="88" y="17.5" text-anchor="middle">cat</text>
+<rect class="chip" x="110.25" y="0.75" width="40" height="24.5" rx="6"/><text class="ct" x="130.25" y="17.5" text-anchor="middle">sat</text>
+</g>
+<path class="bus" d="M45.75 26 V35 H130.25 V26 M88 26 V44"/>
+</svg></div><div class="t" style="padding-top:2px"><b>Input tokens.</b> The text so far, split into tokens.</div></div>
+<div class="r"><div class="d sp"><div class="bx plain">Embedding<br>+ position</div></div><div class="t">Each token becomes a vector of numbers. A position vector is added so word order counts.</div></div>
+
+<div class="r"><div class="d sp w top" style="padding-bottom:6px"><span class="xn m">× N</span></div><div class="t" style="padding-bottom:6px">N = 6 in the original 2017 Transformer. Large models today stack dozens, some over a hundred.</div></div>
+<div class="r"><div class="d sp w br"><i></i></div><div></div></div>
+<div class="r"><div class="d sp w rail"><div class="bx main">Multi-head<br>attention</div></div><div class="t">Each token gathers information from the tokens before it. Several heads look in parallel.</div></div>
+<div class="r"><div class="d sp w re"><div class="bx norm">Add &amp; norm</div></div><div class="t">Adds back the input that skipped around, then rescales the numbers.</div></div>
+<div class="r"><div class="d sp w br"><i></i></div><div></div></div>
+<div class="r"><div class="d sp w rail"><div class="bx main">Feed-forward</div></div><div class="t">A small two-layer network, run on each token on its own.</div></div>
+<div class="r"><div class="d sp w re bot"><div class="bx norm">Add &amp; norm</div></div><div class="t">Skip line and rescale again.</div></div>
+
+<div class="r"><div class="d sp"><div class="bx plain">Linear<br>+ softmax</div></div><div class="t">Turns the last token’s vector into a score for every token in the vocabulary (for example 50,000), then into probabilities.</div></div>
+<div class="r"><div class="d sp end" style="padding-bottom:0"><div class="bx out"><svg width="118" height="70" viewBox="0 0 118 70" style="margin:0 auto" role="img" aria-label="Next-token probabilities: on 46 percent, down 21 percent, up 9 percent"><text class="plg m" x="34" y="16" text-anchor="end">on</text><rect class="pbg" x="40" y="6" width="46.0" height="12" rx="2"/><text class="plg m" x="91.0" y="16">46%</text><text class="pl m" x="34" y="38" text-anchor="end">down</text><rect class="pb" x="40" y="28" width="21.0" height="12" rx="2"/><text class="pl m" x="66.0" y="38">21%</text><text class="pl m" x="34" y="60" text-anchor="end">up</text><rect class="pb" x="40" y="50" width="9.0" height="12" rx="2"/><text class="pl m" x="54.0" y="60">9%</text></svg></div></div><div class="t" style="padding-bottom:0"><b>Next-token probabilities.</b> After “The cat sat”, “on” is the most likely, for example. The rest share 24%.</div></div>
+</div>
+
+<div class="note">
+<p>The two lines on the left of the block are the skip (residual) connections: each sub-layer’s input jumps around it and is added to its output.</p>
+<p>Drawn as in the 2017 paper. Many newer models normalise before each sub-layer instead; the skip lines stay the same.</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attention, worked through</title>
+<style>
+/* The board kit: one sheet of paper per worked example (demo/boards/README.md).
+   Built into every board page by build.mts; edit here, never in demo/artifacts/board-*.html. */
+
+:root{
+--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace;
+--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Noto Serif",serif;
+--math:"Cambria Math","STIX Two Math","STIX Two Text","Latin Modern Math","Iowan Old Style","Palatino Linotype",Georgia,"Noto Serif",serif;
+}
+:root,[data-theme="light"]{
+--bg:#F4F7F8;--text:#151820;--text2:#4A4F58;--text3:#686D74;
+--accent:#0B7A8C;--on-accent:#FFFFFF;--accent-wash:#DDF1F3;--mint:#2BB3C0;
+--gold:#EBA10A;--gold-text:#8A5A00;--mark:rgba(235,161,10,.42);
+--danger:#D33A40;--danger-wash:#FBE4E4;
+--paper:#FFFFFF;--edge:#151820;--rule:rgba(11,122,140,.065);--hair:rgba(21,24,32,.16);
+--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .42 0 0 0 0 .46 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .1 0 0 0 0 .13 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.06'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E");
+}
+[data-theme="dark"]{
+--bg:#151820;--text:#EEF2F4;--text2:#AAB4BB;--text3:#8D979F;
+--accent:#2BB3C0;--on-accent:#151820;--accent-wash:rgba(43,179,192,.18);--mint:#2BB3C0;
+--gold:#EBA10A;--gold-text:#F5C96B;--mark:rgba(235,161,10,.34);
+--danger:#EF5A5F;--danger-wash:rgba(239,90,95,.16);
+--paper:#1F232B;--edge:#C9D3D8;--rule:rgba(238,242,244,.05);--hair:rgba(238,242,244,.18);
+--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.05'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E");
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font:15px/1.5 var(--sans);padding:10px 14px 24px}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.m{font-family:var(--mono)}
+b,strong{font-weight:700}
+
+/* The sheet: white paper with a grain, faint graph rules for the maths, a solid ink edge. */
+.sheet{
+  background-color:var(--paper);
+  background-image:var(--grain),linear-gradient(var(--rule) 1px,transparent 1px),linear-gradient(90deg,var(--rule) 1px,transparent 1px);
+  background-size:240px 240px,24px 24px,24px 24px;
+  background-position:0 0,-1px 11px,9px -1px;
+  border:2px solid var(--edge);border-radius:6px;
+  padding:20px 18px 22px;
+}
+/* Narrow phones: give the width to the content, so figures and their labels keep their size. */
+@media (max-width:370px){body{padding:8px 8px 20px}.sheet{padding:18px 13px 20px}}
+
+/* The opening question, in the lesson's serif. */
+.hook{font:600 21px/1.3 var(--serif);letter-spacing:-.005em;text-wrap:balance}
+.lede{margin-top:8px;color:var(--text2);font-size:15px}
+
+/* A part of the sheet: a dashed fold line and a numbered heading. */
+.part{margin-top:22px;padding-top:18px;border-top:1.5px dashed var(--hair)}
+.part>h2{display:flex;align-items:baseline;gap:10px;margin-bottom:14px;font:700 12px/1.2 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.part>h2 span{color:var(--text3);font-weight:600}
+
+/* Display maths. Variables italic, numbers and operators upright, like a textbook. */
+.eq{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px .3em;padding:4px 0 2px;font:400 25px/1.3 var(--math);color:var(--text)}
+.eq.sm{font-size:21px}
+.eq.xs{font-size:18px}
+.eq.left{justify-content:flex-start}
+.v{font-style:italic;padding-right:.05em}
+.fn{font-style:normal}
+.op{color:var(--text2);padding:0 .02em}
+.eq sub,.eq sup,.math sub,.math sup{font-size:.62em;line-height:0}
+.eq sub{vertical-align:-.3em}
+.eq sup{vertical-align:.62em}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;font-size:.88em;line-height:1.2}
+.frac>:first-child{padding:0 .22em .1em;border-bottom:1.5px solid currentColor;align-self:stretch;text-align:center}
+.frac>:last-child{padding:.1em .22em 0}
+.big{font-size:1.35em;line-height:1}
+.lim{display:inline-flex;flex-direction:column;align-items:center;line-height:1;vertical-align:middle}
+.lim small{font-size:.5em;font-style:italic}
+.paren{font-size:1.25em;font-weight:300;line-height:1}
+/* A small matrix in brackets: <span class="mat"><span>5</span><span>2</span><span>2</span><span>2</span></span>; add style="--cols:3" for three columns. */
+.mat{display:inline-grid;grid-template-columns:repeat(var(--cols,2),auto);gap:0 .8em;padding:.08em .45em;border-left:1.5px solid currentColor;border-right:1.5px solid currentColor;border-radius:4px;line-height:1.3;text-align:center;vertical-align:middle}
+/* inline maths inside a sentence */
+.math{font-family:var(--math);font-size:1.12em;white-space:nowrap}
+
+/* An annotated term: the term, an underbrace, and what it means. */
+/* The brace and label hang outside the term's box (negative margin), so annotated and plain terms
+   share one line; the equation pads itself to make room for them. */
+.ann{--ann:31px;display:inline-flex;flex-direction:column;align-items:center;margin-bottom:calc(-1 * var(--ann))}
+.eq:has(.ann:not(.over)){padding-bottom:35px}
+.eq:has(.ann.over){padding-top:35px}
+.ann>.br{align-self:stretch;height:7px;margin:4px 2px 0;border:1.5px solid var(--accent);border-top:0;border-radius:0 0 5px 5px}
+.ann>.l{margin-top:5px;font:600 12px/1.25 var(--sans);font-style:normal;color:var(--accent);text-align:center;white-space:nowrap}
+.ann.over{flex-direction:column-reverse;margin-bottom:0;margin-top:calc(-1 * var(--ann))}
+.ann.over>.br{margin:0 2px 4px;border:1.5px solid var(--accent);border-bottom:0;border-radius:5px 5px 0 0}
+.ann.over>.l{margin:0 0 5px}
+/* Two-line labels: <div class="eq two">. */
+.eq.two .ann{--ann:46px}
+.eq.two:has(.ann:not(.over)){padding-bottom:50px}
+.eq.two:has(.ann.over){padding-top:50px}
+.ann>:first-child{min-width:1.2em;text-align:center}
+.ann.g>.br{border-color:var(--gold)}
+.ann.g>.l{color:var(--gold-text)}
+.ann.g>:first-child{color:var(--gold-text)}
+
+/* "where" list under an equation: symbol, meaning. */
+.where{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;align-items:baseline;margin-top:16px;font-size:14.5px;line-height:1.4}
+.where dt{font:italic 18px/1.2 var(--math);color:var(--accent);text-align:right;white-space:nowrap}
+.where dt.up{font-style:normal}
+.where sub,.where sup{font-size:.62em;line-height:0}
+.where sub{vertical-align:-.3em}
+.where sup{vertical-align:.6em}
+.where dd{color:var(--text2)}
+
+/* Worked steps, numbered on a dotted line. Revealed one at a time when the list has data-steps. */
+.steps{list-style:none}
+.steps>li{position:relative;padding:0 0 18px 40px}
+.steps>li::before{counter-increment:step;content:counter(step);position:absolute;left:0;top:0;width:28px;height:28px;border:2px solid var(--edge);border-radius:50%;background:var(--paper);font:700 13px/24px var(--mono);text-align:center;color:var(--text)}
+.steps>li::after{content:"";position:absolute;left:13px;top:31px;bottom:3px;border-left:2px dotted var(--hair)}
+.steps>li:last-child{padding-bottom:4px}
+.steps>li:last-child::after{display:none}
+.steps{counter-reset:step}
+.say{display:block;min-height:28px;padding-top:2px;font-weight:650;font-size:15.5px;line-height:1.4}
+.calc{display:block;margin-top:6px;font:15px/1.6 var(--mono);color:var(--text)}
+.calc .op{font-family:var(--mono)}
+/* A plain-words line under a calculation, quiet (note) or in body ink (words):
+   <span class="calc note">Negative: the loss falls.</span> */
+.calc.note,.calc.words{margin-top:2px;font-family:var(--sans);font-size:14px}
+.calc.note{color:var(--text3)}
+.dim{color:var(--text3)}
+.steps>li.in{animation:write .32s ease-out both}
+@keyframes write{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.steps>li.in{animation:none}}
+
+/* A small table of numbers worked out (no outer box: rules only). */
+.tbl{width:100%;border-collapse:collapse;margin-top:8px;font:14.5px/1.4 var(--mono)}
+.tbl th{padding:0 6px 6px 0;font:600 12px/1.2 var(--sans);color:var(--text3);text-align:right;border-bottom:1.5px solid var(--edge)}
+.tbl td{padding:6px 6px 6px 0;text-align:right;border-bottom:1px solid var(--hair);white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .k{font-family:var(--sans);font-weight:600}
+
+/* The next-step button sits at the end of the dotted line. */
+.next{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;margin-top:6px;border:0;border-radius:8px;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:15.5px}
+.next span{font:600 13px var(--mono);opacity:.8}
+.next:active{opacity:.85}
+
+/* The answer: boxed in gold, as on an exam sheet; a key phrase gets a highlighter stroke. */
+.boxed{display:inline-block;padding:1px 9px;border:2px solid var(--gold);border-radius:4px;font-weight:700;color:var(--text)}
+.mark{box-shadow:inset 0 -.48em 0 var(--mark);padding:0 .08em}
+.gold{color:var(--gold-text)}
+.teal{color:var(--accent)}
+.bad{color:var(--danger)}
+
+/* Figures: drawn in ink and teal on the paper, gold for the one thing to notice. */
+.fig{margin-top:10px}
+.fig svg{display:block;width:100%;height:auto;overflow:visible}
+.fig figcaption{margin-top:8px;font-size:13.5px;line-height:1.4;color:var(--text2)}
+/* Font set on the svg, not on text, so a text class on a <g> reaches every label inside it. */
+svg{font-family:var(--sans);font-size:12px}
+svg text{fill:var(--text2)}
+svg .t-b,svg .t-b text{fill:var(--text);font-weight:700}
+svg .t-m,svg .t-m text{font-family:var(--mono)}
+svg .t-a,svg .t-a text{fill:var(--accent);font-weight:600}
+svg .t-g,svg .t-g text{fill:var(--gold-text);font-weight:700}
+svg .t-r,svg .t-r text{fill:var(--danger);font-weight:700}
+svg .ink{stroke:var(--text);fill:none;stroke-width:2}
+svg .axis{stroke:var(--text3);fill:none;stroke-width:1.5}
+svg .grid{stroke:var(--hair);fill:none;stroke-width:1}
+svg .line{stroke:var(--accent);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+svg .line-g{stroke:var(--gold);fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+svg .line-r{stroke:var(--danger);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+svg .dash{stroke-dasharray:4 4}
+svg .f-a{fill:var(--accent)}
+svg .f-m{fill:var(--mint)}
+svg .f-g{fill:var(--gold)}
+svg .f-r{fill:var(--danger)}
+svg .f-ink{fill:var(--text)}
+svg .f-p{fill:var(--paper)}
+svg .f-w{fill:var(--accent-wash)}
+svg .o-ink{stroke:var(--text);stroke-width:2}
+svg .o-a{stroke:var(--accent);stroke-width:2}
+svg .o-g{stroke:var(--gold);stroke-width:2.5}
+
+/* Short facts worth noticing: a symbol or number on the left, the fact on the right. */
+.facts{list-style:none;display:grid;gap:12px}
+.facts li{display:grid;grid-template-columns:76px 1fr;gap:12px;align-items:baseline}
+.facts .lhs{font:400 18px/1.3 var(--math);color:var(--accent);text-align:right;white-space:nowrap}
+.facts .lhs.m{font:600 14px/1.5 var(--mono)}
+.facts .lhs.bad{color:var(--danger)}
+.facts .lhs.gold{color:var(--gold-text)}
+.facts p{font-size:15px;line-height:1.45}
+
+/* The whole idea in one line, under a solid rule. */
+.oneline{margin-top:24px;padding-top:16px;border-top:2px solid var(--edge);font:600 17.5px/1.42 var(--serif)}
+
+/* Check yourself: tap one; it locks, shows the right one and says why. */
+.check .q{font-weight:650;font-size:16px;line-height:1.4}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.opts.col{grid-template-columns:1fr}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:8px 12px;border:1.5px solid var(--edge);border-radius:8px;background:var(--paper);font-weight:600;font-size:15px;line-height:1.3;text-align:left}
+.opt.m{font-family:var(--mono)}
+.opt::after{flex:none;font:700 16px var(--sans)}
+.opt.right{border-color:var(--accent);background:var(--accent-wash);color:var(--accent)}
+.opt.right::after{content:"\2713"}
+.opt.wrong{border-color:var(--danger);background:var(--danger-wash);color:var(--danger)}
+.opt.wrong::after{content:"\2715"}
+.opt.off{opacity:.5}
+.opt:disabled{cursor:default}
+.why{margin-top:12px;font-size:15px;line-height:1.45}
+.why b{margin-right:4px}
+.why .right{color:var(--accent)}
+.why .wrong{color:var(--danger)}
+
+</style>
+</head>
+<body>
+<main class="sheet">
+<style>
+@media (max-width:340px){.sheet .eq.two{font-size:18px}}
+</style>
+<p class="hook">In &ldquo;the cat sat&rdquo;, the word &ldquo;sat&rdquo; can look at all three words. How much of each does it take?</p>
+<p class="lede">Attention gives every word a weight, then mixes the words by those weights. Here is one word, by hand.</p>
+
+<section class="part">
+  <h2><span>01</span>The rule</h2>
+  <div class="eq sm" role="math" aria-label="Attention of Q, K, V equals">
+    <span><span class="fn">Attention</span>(<span class="v">Q</span>, <span class="v">K</span>, <span class="v">V</span>)</span>
+    <span class="op">=</span>
+  </div>
+  <div class="eq sm two" role="math" aria-label="softmax of Q times K transposed, divided by the square root of d, times V">
+    <span class="ann"><span class="fn">softmax</span><span class="br"></span><span class="l">scores to<br>weights</span></span>
+    <span class="paren">(</span>
+    <span class="frac">
+      <span class="ann over"><span><span class="v">Q</span><span class="v">K</span><sup style="margin-left:.4em">T</sup></span><span class="br"></span><span class="l">how well<br>pairs match</span></span>
+      <span class="ann"><span>&radic;<span class="v">d</span></span><span class="br"></span><span class="l">shrinks<br>the scores</span></span>
+    </span>
+    <span class="paren">)</span>
+    <span class="op">&middot;</span>
+    <span class="ann"><span class="v">V</span><span class="br"></span><span class="l">what gets<br>mixed</span></span>
+  </div>
+  <dl class="where">
+    <dt>Q</dt><dd>queries: what each word is looking for</dd>
+    <dt>K</dt><dd>keys: what each word offers to be found by</dd>
+    <dt>V</dt><dd>values: what each word hands over</dd>
+    <dt>d</dt><dd>how many numbers each query and key has</dd>
+  </dl>
+</section>
+
+<section class="part">
+  <h2><span>02</span>Work it through</h2>
+  <p style="margin-bottom:14px">Made-up vectors with <span class="math"><span class="v">d</span> = 4</span> numbers. The query of &ldquo;sat&rdquo; is <span class="math">(1, 0, 1, 1)</span>.</p>
+  <ol class="steps" data-steps id="work">
+    <li>
+      <span class="say">Score the query against each key</span>
+      <table class="tbl" aria-label="Dot product of the query of sat with each key">
+        <tr><th>word</th><th>key</th><th>score</th></tr>
+        <tr><td class="k">the</td><td>(0, 1, 1, 0)</td><td>1</td></tr>
+        <tr><td class="k">cat</td><td>(2, 0, 1, 1)</td><td><b>4</b></td></tr>
+        <tr><td class="k">sat</td><td>(1, 1, 0, 1)</td><td>2</td></tr>
+      </table>
+      <span class="calc note" style="margin-top:6px">Multiply matching numbers and add. For cat: 1&times;2 + 0&times;0 + 1&times;1 + 1&times;1 = 4.</span>
+    </li>
+    <li>
+      <span class="say">Divide by &radic;<span class="math v">d</span> = &radic;4 = 2</span>
+      <span class="calc">(1, 4, 2) &divide; 2</span>
+      <span class="calc" style="margin-top:0">= <b>(0.5, 2, 1)</b></span>
+    </li>
+    <li>
+      <span class="say">Softmax turns the scores into weights</span>
+      <table class="tbl" aria-label="Softmax of the scaled scores">
+        <tr><th>word</th><th>score</th><th>e<sup>score</sup></th><th>weight</th></tr>
+        <tr><td class="k">the</td><td>0.5</td><td>1.65</td><td>0.14</td></tr>
+        <tr><td class="k">cat</td><td>2</td><td>7.39</td><td><b class="gold">0.63</b></td></tr>
+        <tr><td class="k">sat</td><td>1</td><td>2.72</td><td>0.23</td></tr>
+        <tr><td class="k dim">total</td><td></td><td>11.76</td><td>1.00</td></tr>
+      </table>
+      <figure class="fig">
+        <svg viewBox="0 0 282 156" role="img" aria-label="Arcs from sat to each word, thicker for a bigger weight: to cat 0.63, the thickest, in gold; to itself 0.23; to the 0.14">
+          <path d="M240 128 Q 141 -42 42 128" class="line" style="stroke-width:2"/>
+          <path d="M240 128 Q 192 48 144 128" class="line-g" style="stroke-width:9"/>
+          <path d="M240 128 C 244 60, 302 96, 240 128" class="line" style="stroke-width:3.2"/>
+          <circle cx="240" cy="128" r="4.5" class="f-ink"/>
+          <text x="141" y="34" text-anchor="middle" class="t-m">0.14</text>
+          <text x="192" y="71" text-anchor="middle" class="t-g t-m">0.63</text>
+          <text x="266" y="80" text-anchor="middle" class="t-m">0.23</text>
+          <text x="42" y="150" text-anchor="middle" style="font-size:15px">the</text>
+          <text x="144" y="150" text-anchor="middle" style="font-size:15px">cat</text>
+          <text x="240" y="150" text-anchor="middle" class="t-b" style="font-size:15px">sat</text>
+        </svg>
+        <figcaption>Thicker line, bigger weight. &ldquo;sat&rdquo; looks mostly at &ldquo;cat&rdquo;.</figcaption>
+      </figure>
+    </li>
+    <li>
+      <span class="say">Mix the values by those weights</span>
+      <span class="calc note">Values, shortened to 2 numbers: the (0, 1), cat (4, 0), sat (2, 2).</span>
+      <table class="tbl" aria-label="Each value times its weight">
+        <tr><th>word</th><th>weight</th><th>weight &times; value</th></tr>
+        <tr><td class="k">the</td><td>0.14</td><td>(0, 0.14)</td></tr>
+        <tr><td class="k">cat</td><td>0.63</td><td>(2.52, 0)</td></tr>
+        <tr><td class="k">sat</td><td>0.23</td><td>(0.46, 0.46)</td></tr>
+      </table>
+      <span class="calc">add them up: <span class="boxed">(2.98, 0.60)</span></span>
+    </li>
+  </ol>
+</section>
+
+<section class="part" data-after="work">
+  <h2><span>03</span>Notice</h2>
+  <ul class="facts">
+    <li><span class="lhs m">2.98</span><p>The new &ldquo;sat&rdquo;, (2.98, 0.60), leans towards cat&rsquo;s value (4, 0). It now <span class="mark">carries who did the sitting</span>.</p></li>
+    <li><span class="lhs m">0.84</span><p>Skip the &divide; 2 and cat gets 0.84, not 0.63. Longer vectors give bigger scores, so one word would take almost everything.</p></li>
+    <li><span class="lhs m">all 3</span><p>&ldquo;the&rdquo; and &ldquo;cat&rdquo; do the same with their own queries. All three run at once.</p></li>
+  </ul>
+  <p class="oneline">Score your query against every key, turn the scores into weights, mix the values. <span class="mark">Each word becomes a blend of the words it attends to.</span></p>
+</section>
+
+<section class="part check" data-after="work">
+  <h2><span>04</span>Check yourself</h2>
+  <p class="q">Why divide the scores by &radic;<span class="math v">d</span>?</p>
+  <div class="opts col">
+    <button type="button" class="opt" data-right>So scores don&rsquo;t grow with vector length and push softmax to all or nothing</button>
+    <button type="button" class="opt">So the weights add up to 1</button>
+    <button type="button" class="opt">So the sums run faster</button>
+    <button type="button" class="opt">So a word can&rsquo;t see the words after it</button>
+  </div>
+  <p class="why"><b class="verdict"></b>Longer vectors give bigger dot products. Dividing by &radic;<span class="math v">d</span> keeps them in range. Softmax already makes the weights add to 1, and hiding later words is a separate mask.</p>
+</section>
+</main>
+<script>
+// The board kit's behaviour (demo/boards/README.md): worked steps one tap at a time, and the
+// check-yourself question. No network, no storage; the page works the same every time it opens.
+(function () {
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // <ol class="steps" data-steps>: the first step shows, a button under it reveals the rest. Elements
+  // with data-after="<list id>" appear once the last step is out.
+  Array.prototype.forEach.call(document.querySelectorAll('ol[data-steps]'), function (list) {
+    var items = Array.prototype.slice.call(list.children);
+    if (items.length < 2) return;
+    var after = list.id ? Array.prototype.slice.call(document.querySelectorAll('[data-after="' + list.id + '"]')) : [];
+    var shown = 1;
+    items.forEach(function (li, i) { if (i > 0) li.hidden = true; });
+    after.forEach(function (el) { el.hidden = true; });
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'next';
+    var live = document.createElement('p');
+    live.setAttribute('aria-live', 'polite');
+    live.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)';
+    function label() {
+      button.innerHTML = 'Next step <span>' + (shown + 1) + ' of ' + items.length + '</span>';
+    }
+    label();
+    list.parentNode.insertBefore(button, list.nextSibling);
+    list.parentNode.insertBefore(live, button.nextSibling);
+    button.addEventListener('click', function () {
+      var li = items[shown++];
+      li.hidden = false;
+      if (!reduce) li.classList.add('in');
+      live.textContent = 'Step ' + shown + ': ' + (li.querySelector('.say') || li).textContent;
+      if (shown >= items.length) {
+        button.remove();
+        after.forEach(function (el) { el.hidden = false; });
+      } else {
+        label();
+      }
+    });
+  });
+
+  // <div class="check">: options are .opt buttons, the right one has data-right; .why explains.
+  Array.prototype.forEach.call(document.querySelectorAll('.check'), function (box) {
+    var options = box.querySelectorAll('.opt');
+    var why = box.querySelector('.why');
+    if (why) {
+      why.hidden = true;
+      why.setAttribute('aria-live', 'polite');
+    }
+    Array.prototype.forEach.call(options, function (option) {
+      option.addEventListener('click', function () {
+        var right = option.hasAttribute('data-right');
+        Array.prototype.forEach.call(options, function (other) {
+          other.disabled = true;
+          if (other.hasAttribute('data-right')) other.classList.add('right');
+          else if (other !== option) other.classList.add('off');
+        });
+        if (!right) option.classList.add('wrong');
+        if (why) {
+          var verdict = why.querySelector('.verdict');
+          if (verdict) {
+            verdict.textContent = right ? 'Right.' : 'Not quite.';
+            verdict.className = 'verdict ' + (right ? 'right' : 'wrong');
+          }
+          why.hidden = false;
+        }
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

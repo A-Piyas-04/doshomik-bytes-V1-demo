@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How a random forest votes</title>
+<style>
+:root,[data-theme="light"]{--bg:#F4F7F8;--surface:#FFFFFF;--elevated:#E9EFF1;--border:#DCE3E6;--divider:#E8EDEF;--text:#151820;--text2:#4A4F58;--text3:#66707A;--accent:#0B7A8C;--on-accent:#FFFFFF;--accent-wash:#DDF1F3;--mint:#2BB3C0;--gold:#EBA10A;--gold-wash:#FFF3D6;--gold-text:#8A5A00;--danger:#D33A40}
+[data-theme="dark"]{--bg:#151820;--surface:#1D2229;--elevated:#272D35;--border:#2F3640;--divider:#252B33;--text:#EEF2F4;--text2:#AAB4BB;--text3:#8D979F;--accent:#2BB3C0;--on-accent:#151820;--accent-wash:rgba(43,179,192,0.16);--mint:#2BB3C0;--gold:#EBA10A;--gold-wash:rgba(235,161,10,0.16);--gold-text:#F5C96B;--danger:#EF5A5F}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:8px 16px 24px}
+.m{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace}
+.step{position:relative;padding:0 0 22px 40px}
+.step::before{content:"";position:absolute;left:13px;top:30px;bottom:4px;width:2px;background:var(--accent)}
+.step:last-child::before{display:none}
+.n{position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.step h3{font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.3;margin:3px 0 4px}
+.step p{font-size:14px;color:var(--text2)}
+.rows{margin-top:10px;background:var(--surface);border:1px solid var(--border);border-radius:10px}
+.r{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;padding:9px 12px;font-size:13px}
+.r+.r{border-top:1px solid var(--divider)}
+.r .t{font-weight:700}
+.r .f{color:var(--text2)}
+.chip{display:inline-block;padding:2px 7px;border-radius:4px;font-size:12px;font-weight:700}
+.spam{background:var(--danger);color:#fff}
+.ok{background:var(--accent-wash);color:var(--accent)}
+svg{display:block;width:100%;height:auto;margin-top:10px}
+.tally{display:flex;gap:10px;margin-top:10px}
+.tally>div{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.tally .k{font-size:13px;color:var(--text2)}
+.tally .v{font-size:24px;font-weight:700}
+.win{border:2px solid var(--gold)!important}
+.win .v{color:var(--gold-text)}
+.why{margin-top:6px;font-size:14px}
+.why b{font-weight:700}
+/* paper: written by demo/boards/paper.mts */
+:root,[data-theme="light"]{--edge:#151820;--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .42 0 0 0 0 .46 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .1 0 0 0 0 .13 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.06'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E")}
+[data-theme="dark"]{--edge:#C9D3D8;--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.05'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E")}
+.rows,.tally>div{background-color:var(--surface);background-image:var(--grain);background-size:240px 240px;border:2px solid var(--edge);border-radius:6px}
+/* /paper */
+</style>
+</head>
+<body>
+<section class="step">
+  <div class="n m">1</div>
+  <h3>Take a random sample of the data, many times</h3>
+  <p>Each tree gets its own sample of the 1,000 emails, drawn with replacement. Some emails appear twice, others not at all.</p>
+  <svg viewBox="0 0 340 70" role="img" aria-label="The full dataset of emails split into three different random samples, one per tree">
+    <g fill="var(--accent)" opacity=".9">
+      <rect x="0" y="4" width="340" height="14" rx="4" fill="var(--elevated)"/>
+      <rect x="8" y="38" width="96" height="10" rx="3"/><rect x="122" y="38" width="96" height="10" rx="3"/><rect x="236" y="38" width="96" height="10" rx="3"/>
+    </g>
+    <g fill="var(--gold)"><rect x="30" y="38" width="10" height="10"/><rect x="70" y="38" width="10" height="10"/><rect x="150" y="38" width="10" height="10"/><rect x="186" y="38" width="10" height="10"/><rect x="250" y="38" width="10" height="10"/><rect x="300" y="38" width="10" height="10"/></g>
+    <text x="170" y="15" text-anchor="middle" font-size="11" fill="var(--text2)">all 1,000 emails</text>
+    <text x="56" y="64" text-anchor="middle" font-size="11" fill="var(--text2)">sample A</text><text x="170" y="64" text-anchor="middle" font-size="11" fill="var(--text2)">sample B</text><text x="284" y="64" text-anchor="middle" font-size="11" fill="var(--text2)">sample C</text>
+  </svg>
+</section>
+
+<section class="step">
+  <div class="n m">2</div>
+  <h3>Grow one tree per sample, with random features</h3>
+  <p>At every split, a tree may only choose from a few features picked at random. So the trees learn different rules.</p>
+  <div class="rows" role="list">
+    <div class="r" role="listitem"><span class="t">Tree A</span><span class="f">splits on “free”, then links</span><span class="chip spam">spam</span></div>
+    <div class="r" role="listitem"><span class="t">Tree B</span><span class="f">splits on sender, then “winner”</span><span class="chip spam">spam</span></div>
+    <div class="r" role="listitem"><span class="t">Tree C</span><span class="f">splits on length, then time sent</span><span class="chip ok">not spam</span></div>
+    <div class="r" role="listitem"><span class="t">…</span><span class="f">97 more trees</span><span class="m" style="font-size:12px;color:var(--text3)">100 in all</span></div>
+  </div>
+</section>
+
+<section class="step">
+  <div class="n m">3</div>
+  <h3>Every tree votes on a new email</h3>
+  <div class="tally" aria-live="off">
+    <div class="win"><div class="k">spam</div><div class="v m">71</div></div>
+    <div><div class="k">not spam</div><div class="v m">29</div></div>
+  </div>
+  <p class="why">The forest says <b>spam</b>: 71 of 100 trees agree.</p>
+</section>
+
+<section class="step">
+  <div class="n m">4</div>
+  <h3>Why it beats one tree</h3>
+  <p>One tree can lock onto a fluke in its data. The flukes differ from tree to tree, so in the vote they mostly cancel out, while the real patterns add up.</p>
+</section>
+</body>
+</html>

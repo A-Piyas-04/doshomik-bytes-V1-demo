@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gradient descent playground</title>
+<style>
+:root,[data-theme="light"]{--bg:#F4F7F8;--surface:#FFFFFF;--elevated:#E9EFF1;--border:#DCE3E6;--divider:#E8EDEF;--text:#151820;--text2:#4A4F58;--text3:#66707A;--accent:#0B7A8C;--on-accent:#FFFFFF;--accent-wash:#DDF1F3;--mint:#2BB3C0;--gold:#EBA10A;--gold-wash:#FFF3D6;--gold-text:#8A5A00;--danger:#D33A40}
+[data-theme="dark"]{--bg:#151820;--surface:#1D2229;--elevated:#272D35;--border:#2F3640;--divider:#252B33;--text:#EEF2F4;--text2:#AAB4BB;--text3:#8D979F;--accent:#2BB3C0;--on-accent:#151820;--accent-wash:rgba(43,179,192,0.16);--mint:#2BB3C0;--gold:#EBA10A;--gold-wash:rgba(235,161,10,0.16);--gold-text:#F5C96B;--danger:#EF5A5F}
+:root{--ink:#151820;--track:var(--border);--ring:var(--bg);--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;padding:8px 16px 24px;background:var(--bg);color:var(--text);font:400 15px/1.45 var(--sans);-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;margin:0;touch-action:manipulation;cursor:pointer;-webkit-user-select:none;user-select:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.blk{background:var(--surface);border:1px solid var(--border);border-radius:12px}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans)}
+svg .m{font-family:var(--mono)}
+
+.stats{display:grid;grid-template-columns:0.7fr 1fr 1fr;padding:10px 14px 8px;border-bottom:1px solid var(--divider)}
+.stats div{display:flex;flex-direction:column;gap:1px}
+.stats .k{font-size:12px;color:var(--text2)}
+.stats .v{font-size:21px;font-weight:700;line-height:1.2}
+.stats .v.gold{color:var(--gold-text)}
+.chart{padding:6px 8px 0;touch-action:pan-y;cursor:crosshair}
+.status{margin:0;padding:9px 14px 11px;border-top:1px solid var(--divider);font-size:14px;line-height:1.4;color:var(--text2);min-height:60px}
+.status.bad{color:var(--danger);font-weight:600}
+.status.done{color:var(--text);font-weight:600}
+
+.grid{stroke:var(--divider);stroke-width:1}
+.axis{stroke:var(--border);stroke-width:1.5}
+.tick{fill:var(--text3);font-size:12px}
+.formula{fill:var(--text2);font-size:12px}
+.halo{paint-order:stroke fill;stroke:var(--surface);stroke-width:5px;stroke-linejoin:round}
+.curve{fill:none;stroke:var(--text3);stroke-width:2;stroke-linejoin:round}
+.seg{stroke:var(--accent);stroke-width:2;stroke-linecap:round}
+.seg.bad{stroke:var(--danger)}
+.pt{fill:var(--accent);stroke:var(--surface);stroke-width:1.5}
+.pt.bad{fill:var(--danger)}
+.start{fill:var(--surface);stroke:var(--accent);stroke-width:2.5}
+.ball{fill:var(--gold);stroke:var(--surface);stroke-width:3}
+
+.eta{margin-top:14px}
+.lrow{display:flex;align-items:baseline;justify-content:space-between}
+.lrow label{font-size:14px;font-weight:600;color:var(--text2)}
+.lrow output{font-size:18px;font-weight:700}
+.rng{position:relative;height:44px}
+.rng .tr{position:absolute;left:14px;right:14px;top:18px;height:8px;border-radius:4px;background:var(--track)}
+.rng .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--accent)}
+.rng .tr i.bad{background:var(--danger)}
+.rng input{position:absolute;left:0;top:0;width:100%;height:44px;margin:0;padding:0;background:transparent;-webkit-appearance:none;appearance:none;touch-action:manipulation;cursor:pointer}
+.rng input:focus{outline:none}
+.rng input::-webkit-slider-runnable-track{height:8px;background:transparent;border:0}
+.rng input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;background:var(--accent);border:3px solid var(--ring)}
+.rng input::-moz-range-track{height:8px;background:transparent;border:0}
+.rng input::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--accent);border:3px solid var(--ring);box-sizing:border-box}
+.rng input:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 2px var(--accent)}
+.rng input:focus-visible::-moz-range-thumb{box-shadow:0 0 0 2px var(--accent)}
+.ticks{position:relative;height:16px;margin-top:-6px;font-size:12px;color:var(--text3)}
+.ticks span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.ticks span::before{content:"";position:absolute;left:50%;top:-5px;width:1px;height:4px;background:var(--text3)}
+
+.btns{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:8px;margin-top:12px}
+.btns button{min-height:44px;border-radius:8px;border:1px solid var(--border);background:var(--surface);font-size:15px;font-weight:600;color:var(--text)}
+.btns .pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btns button:disabled{opacity:.4;cursor:default}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* paper: written by demo/boards/paper.mts */
+:root,[data-theme="light"]{--edge:#151820;--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .42 0 0 0 0 .46 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .1 0 0 0 0 .13 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.06'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E")}
+[data-theme="dark"]{--edge:#C9D3D8;--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.05'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E")}
+.blk{background-color:var(--surface);background-image:var(--grain);background-size:240px 240px;border:2px solid var(--edge);border-radius:6px}
+.btns button{border-color:var(--edge)}
+/* /paper */
+</style>
+</head>
+<body>
+
+<section class="blk">
+  <div class="stats" aria-live="polite" aria-atomic="true">
+    <div><span class="k">Step</span><span class="v mono" id="vN">0</span></div>
+    <div><span class="k">w</span><span class="v mono" id="vW">0.00</span></div>
+    <div><span class="k">Loss L(w)</span><span class="v mono gold" id="vL">0.00</span></div>
+  </div>
+  <div class="chart" id="chart">
+    <svg id="plot" viewBox="0 0 330 262" role="img" aria-label="Loss curve">
+      <defs><clipPath id="clip"><rect x="30" y="0" width="292" height="236"/></clipPath></defs>
+      <g id="frame"></g>
+      <path id="curve" class="curve"/>
+      <g clip-path="url(#clip)"><g id="segs"></g><g id="pts"></g></g>
+      <text class="formula halo m" x="176" y="20" text-anchor="middle">L(w) = (w &#8722; 1)&#178; + 0.2</text>
+      <text class="formula halo m" x="176" y="38" text-anchor="middle">step: w &#8592; w &#8722; &#951;&#183;2(w &#8722; 1)</text>
+      <circle id="ball" class="ball" r="9"/>
+    </svg>
+  </div>
+  <p class="status" id="status" aria-live="polite"></p>
+</section>
+
+<div class="eta">
+  <div class="lrow"><label for="eta">Learning rate <span class="mono">&#951;</span></label><output id="etaV" class="mono" for="eta">0.20</output></div>
+  <div class="rng"><div class="tr"><i id="etaFill"></i></div><input id="eta" type="range" min="0.02" max="1.1" step="0.01" value="0.2" aria-label="Learning rate eta"></div>
+  <div class="ticks" aria-hidden="true"><span id="t05">0.5</span><span id="t10">1.0</span></div>
+</div>
+
+<div class="btns">
+  <button type="button" id="bStep">Step</button>
+  <button type="button" id="bRun" class="pri">Run 15 steps</button>
+  <button type="button" id="bReset">Reset</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var NS = 'http://www.w3.org/2000/svg';
+  var MINUS = '−';
+  var WMIN = -3, WMAX = 5, LMAX = 17;
+  var PX0 = 30, PX1 = 322, PY0 = 4, PY1 = 236;
+  var ETA_MIN = 0.02, ETA_MAX = 1.1, RUN_STEPS = 15, SETTLE = 0.02;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function L(w) { return (w - 1) * (w - 1) + 0.2; }
+  function dL(w) { return 2 * (w - 1); }
+  function sx(w) { return PX0 + (w - WMIN) / (WMAX - WMIN) * (PX1 - PX0); }
+  function sy(l) { return PY1 - l / LMAX * (PY1 - PY0); }
+  function fmt(v, d) { if (Math.abs(v) < 0.5 * Math.pow(10, -d)) v = 0; return v.toFixed(d).replace('-', MINUS); }
+  function el(tag, attrs, parent) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    parent.appendChild(e); return e;
+  }
+
+  /* state */
+  var eta = 0.2, w0 = -1.5, w, steps, trail, settledAt, off, lastEta, timer = null, left = 0;
+
+  function restart(start) {
+    stopRun();
+    w0 = start; w = start; steps = 0; trail = [{ w: start, eta: eta }]; off = false; lastEta = null;
+    settledAt = Math.abs(w - 1) < SETTLE ? 0 : null;
+    $('segs').textContent = ''; $('pts').textContent = '';
+    render();
+  }
+
+  function step() {
+    if (off) return false;
+    w = w - eta * dL(w);
+    steps++; lastEta = eta;
+    trail.push({ w: w, eta: eta });
+    drawTrailTail();
+    if (w < WMIN || w > WMAX) off = true;
+    if (Math.abs(w - 1) < SETTLE) { if (settledAt === null) settledAt = steps; } else settledAt = null;
+    render();
+    return !off && settledAt === null;
+  }
+
+  /* frame: grid, ticks, curve */
+  (function drawFrame() {
+    var f = $('frame');
+    [4, 8, 12, 16].forEach(function (l) {
+      el('line', { 'class': 'grid', x1: PX0, x2: PX1, y1: sy(l), y2: sy(l) }, f);
+      el('text', { 'class': 'tick m', x: PX0 - 6, y: sy(l) + 4, 'text-anchor': 'end' }, f).textContent = l;
+    });
+    el('line', { 'class': 'axis', x1: PX0, x2: PX1, y1: PY1, y2: PY1 }, f);
+    el('text', { 'class': 'tick m', x: PX0 - 6, y: PY1 + 4, 'text-anchor': 'end' }, f).textContent = '0';
+    [-3, -1, 1, 3, 5].forEach(function (t) {
+      el('line', { 'class': 'axis', x1: sx(t), x2: sx(t), y1: PY1, y2: PY1 + 4 }, f);
+      el('text', { 'class': 'tick m', x: sx(t), y: PY1 + 18, 'text-anchor': t === -3 ? 'start' : (t === 5 ? 'end' : 'middle') }, f)
+        .textContent = String(t).replace('-', MINUS);
+    });
+    var d = '';
+    for (var i = 0; i <= 160; i++) {
+      var x = WMIN + i * (WMAX - WMIN) / 160;
+      d += (i ? 'L' : 'M') + sx(x).toFixed(1) + ' ' + sy(L(x)).toFixed(1);
+    }
+    $('curve').setAttribute('d', d);
+  })();
+
+  function drawTrailTail() {
+    var n = trail.length, a = trail[n - 2], b = trail[n - 1], bad = b.eta > 1;
+    el('line', { 'class': 'seg' + (bad ? ' bad' : ''), x1: sx(a.w), y1: sy(L(a.w)), x2: sx(b.w), y2: sy(L(b.w)) }, $('segs'));
+    if (n === 2) el('circle', { 'class': 'start', cx: sx(a.w), cy: sy(L(a.w)), r: 5 }, $('pts'));
+    else el('circle', { 'class': 'pt' + (a.eta > 1 ? ' bad' : ''), cx: sx(a.w), cy: sy(L(a.w)), r: 3.5 }, $('pts'));
+  }
+
+  function statusFor() {
+    var d = Math.abs(w - 1), e = eta;
+    var predicting = steps === 0 || lastEta !== eta;
+    if (off) return { t: 'Overshooting: every step lands further away. It has left the chart, so the run stopped.', c: 'bad' };
+    if (settledAt === 0 && steps === 0) return { t: 'At the minimum already: the slope is 0, so a step stays put. Tap the chart to start somewhere else.', c: '' };
+    if (!predicting) {
+      if (e > 1 && d >= SETTLE) return { t: 'Overshooting: every step lands further away.', c: 'bad' };
+      if (settledAt !== null) return { t: 'Settled at the minimum after ' + settledAt + (settledAt === 1 ? ' step.' : ' steps.'), c: 'done' };
+      if (Math.abs(e - 1) < 1e-9) return { t: 'Bouncing: every step lands just as far away, on the other side.', c: '' };
+      if (e < 0.1) return { t: 'Crawling: tiny steps. It gets there, slowly.', c: '' };
+      if (e > 0.5) return { t: 'Zig-zagging: each step jumps past the minimum, but by less each time.', c: '' };
+      return { t: 'Heading downhill: the steps shrink as the slope flattens.', c: '' };
+    }
+    if (settledAt !== null) return { t: 'Settled at the minimum after ' + settledAt + (settledAt === 1 ? ' step.' : ' steps.'), c: 'done' };
+    if (e > 1) return { t: 'η above 1 is too big for this curve: each step will land further from the minimum.', c: '' };
+    if (Math.abs(e - 1) < 1e-9) return { t: 'η = 1 on this curve: each step will jump to the same distance on the other side.', c: '' };
+    if (Math.abs(e - 0.5) < 1e-9) return { t: 'η = 0.5 on this curve: one step lands exactly on the minimum.', c: '' };
+    if (e > 0.5) return { t: 'η above 0.5: steps will jump past the minimum and zig-zag in.', c: '' };
+    if (e < 0.1) return { t: 'Small η: expect tiny steps.', c: '' };
+    return { t: 'Each step moves w downhill by η × slope.', c: '' };
+  }
+
+  function render() {
+    var l = L(w);
+    $('vN').textContent = steps;
+    $('vW').textContent = fmt(w, 2);
+    $('vL').textContent = fmt(l, 2);
+
+    /* off the chart: park the ball in the top corner it flew towards */
+    var bx = off ? (w > 1 ? PX1 - 9 : PX0 + 9) : sx(w);
+    var by = off ? PY0 + 9 : sy(l);
+    $('ball').setAttribute('cx', bx.toFixed(1)); $('ball').setAttribute('cy', by.toFixed(1));
+
+    var s = statusFor();
+    $('status').textContent = s.t;
+    $('status').className = 'status' + (s.c ? ' ' + s.c : '');
+    $('plot').setAttribute('aria-label', 'Loss curve L(w) = (w minus 1) squared plus 0.2, lowest at w = 1. The ball is at w = ' +
+      fmt(w, 2) + ', loss ' + fmt(l, 2) + ', after ' + steps + ' steps.');
+
+    var running = timer !== null;
+    $('bStep').disabled = off || running;
+    $('bRun').disabled = off;
+    $('bRun').textContent = running ? 'Stop' : 'Run ' + RUN_STEPS + ' steps';
+  }
+
+  /* run */
+  function stopRun() { if (timer !== null) { clearInterval(timer); timer = null; } }
+  function run() {
+    if (timer !== null) { stopRun(); render(); return; }
+    left = RUN_STEPS;
+    if (reduce) { while (left-- > 0 && step()) {} render(); return; }
+    timer = setInterval(function () {
+      var more = step();
+      left--;
+      if (!more || left <= 0) { stopRun(); render(); }
+    }, 170);
+    render();
+  }
+
+  /* eta slider */
+  var etaIn = $('eta');
+  function frac(v) { return (v - ETA_MIN) / (ETA_MAX - ETA_MIN); }
+  function syncEta() {
+    eta = Math.round(parseFloat(etaIn.value) * 100) / 100;
+    $('etaV').textContent = fmt(eta, 2);
+    $('etaFill').style.width = (frac(eta) * 100) + '%';
+    $('etaFill').className = eta > 1 ? 'bad' : '';
+    render();
+  }
+  ['t05', 't10'].forEach(function (id, i) {
+    var f = frac(i ? 1 : 0.5);
+    $(id).style.left = 'calc(14px + (100% - 28px) * ' + f.toFixed(4) + ')';
+  });
+  etaIn.addEventListener('input', syncEta);
+
+  /* tap or drag on the chart sets the start */
+  var chart = $('plot'), dragging = null;
+  function wFromEvent(ev) {
+    var r = chart.getBoundingClientRect();
+    var vx = (ev.clientX - r.left) / r.width * 330;
+    var x = WMIN + (vx - PX0) / (PX1 - PX0) * (WMAX - WMIN);
+    x = Math.max(WMIN + 0.1, Math.min(WMAX - 0.1, x));
+    return Math.round(x * 10) / 10;
+  }
+  chart.addEventListener('pointerdown', function (ev) {
+    dragging = ev.pointerId;
+    try { chart.setPointerCapture(ev.pointerId); } catch (e) {}
+    restart(wFromEvent(ev));
+  });
+  chart.addEventListener('pointermove', function (ev) {
+    if (dragging !== ev.pointerId) return;
+    var nw = wFromEvent(ev);
+    if (nw !== w0) restart(nw);
+  });
+  function endDrag(ev) { if (dragging === ev.pointerId) dragging = null; }
+  chart.addEventListener('pointerup', endDrag);
+  chart.addEventListener('pointercancel', endDrag);
+
+  $('bStep').addEventListener('click', function () { step(); });
+  $('bRun').addEventListener('click', run);
+  $('bReset').addEventListener('click', function () { restart(w0); });
+
+  /* start in motion: three steps already taken at eta = 0.15 from w = -2 */
+  etaIn.value = '0.15';
+  restart(-2);
+  syncEta();
+  step(); step(); step();
+})();
+</script>
+</body>
+</html>

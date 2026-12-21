@@ -1,0 +1,143 @@
+diff --git a/build/VideoPlayer.web.js b/build/VideoPlayer.web.js
+index de8d39050cecbc7519ac46c99029ecc3d355a412..f228be6f08b3897ff794ece148036043a4bf2d6a 100644
+--- a/build/VideoPlayer.web.js
++++ b/build/VideoPlayer.web.js
+@@ -46,6 +46,22 @@ export function createVideoPlayer(source) {
+     } : source;
+     return new VideoPlayerWeb(parsedSource);
+ }
++/**
++ * Starts a <video> and handles the promise that play() returns. The browser rejects it with an
++ * AbortError when playback is cut short before it starts: the element is paused, or removed from the
++ * page (a view unmounting, a switch to full screen). That is expected, so it is dropped; any other
++ * failure (autoplay blocked) is rethrown so it still surfaces. Without this every play() left its
++ * rejection unhandled.
++ */
++function playVideo(video) {
++    const started = video.play();
++    if (started) {
++        started.catch((error) => {
++            if (error?.name !== 'AbortError')
++                throw error;
++        });
++    }
++}
+ export default class VideoPlayerWeb extends globalThis.expo.SharedObject {
+     constructor(source){
+         super();
+@@ -259,7 +275,7 @@ export default class VideoPlayerWeb extends globalThis.expo.SharedObject {
+     }
+     play() {
+         this._mountedVideos.forEach((video)=>{
+-            video.play();
++            playVideo(video);
+         });
+     }
+     pause() {
+@@ -274,7 +290,7 @@ export default class VideoPlayerWeb extends globalThis.expo.SharedObject {
+             if (uri) {
+                 video.setAttribute('src', uri);
+                 video.load();
+-                video.play();
++                playVideo(video);
+             } else {
+                 video.removeAttribute('src');
+                 video.load();
+@@ -298,7 +314,7 @@ export default class VideoPlayerWeb extends globalThis.expo.SharedObject {
+     replay() {
+         this._mountedVideos.forEach((video)=>{
+             video.currentTime = 0;
+-            video.play();
++            playVideo(video);
+         });
+         this.playing = true;
+     }
+@@ -313,7 +329,7 @@ export default class VideoPlayerWeb extends globalThis.expo.SharedObject {
+         if (firstVideo.paused) {
+             video.pause();
+         } else {
+-            video.play();
++            playVideo(video);
+         }
+         video.currentTime = firstVideo.currentTime;
+         video.volume = firstVideo.volume;
+@@ -340,7 +356,7 @@ export default class VideoPlayerWeb extends globalThis.expo.SharedObject {
+             this.playing = true;
+             this._mountedVideos.forEach((mountedVideo)=>{
+                 if (e.target !== mountedVideo) {
+-                    mountedVideo.play();
++                    playVideo(mountedVideo);
+                 }
+             });
+         };
+diff --git a/src/VideoPlayer.web.tsx b/src/VideoPlayer.web.tsx
+index 6b5083eaf6505d376112acd6ee0995fa7b856f88..38cf43c9afde53814b36fec02beff4b22e43eba7 100644
+--- a/src/VideoPlayer.web.tsx
++++ b/src/VideoPlayer.web.tsx
+@@ -70,6 +70,21 @@ export function createVideoPlayer(source: VideoSource): VideoPlayer {
+   return new VideoPlayerWeb(parsedSource);
+ }
+ 
++/**
++ * Starts a <video> and handles the promise that play() returns. The browser rejects it with an
++ * AbortError when playback is cut short before it starts: the element is paused, or removed from the
++ * page (a view unmounting, a switch to full screen). That is expected, so it is dropped; any other
++ * failure (autoplay blocked) is rethrown so it still surfaces. Without this every play() left its
++ * rejection unhandled.
++ */
++function playVideo(video: HTMLVideoElement): void {
++  const started = video.play();
++  if (started) {
++    started.catch((error: unknown) => {
++      if ((error as { name?: string } | null)?.name !== 'AbortError') throw error;
++    });
++  }
++}
+ export default class VideoPlayerWeb
+   extends globalThis.expo.SharedObject<VideoPlayerEvents>
+   implements VideoPlayer
+@@ -311,7 +326,7 @@ export default class VideoPlayerWeb
+ 
+   play(): void {
+     this._mountedVideos.forEach((video) => {
+-      video.play();
++      playVideo(video);
+     });
+   }
+ 
+@@ -328,7 +343,7 @@ export default class VideoPlayerWeb
+       if (uri) {
+         video.setAttribute('src', uri);
+         video.load();
+-        video.play();
++        playVideo(video);
+       } else {
+         video.removeAttribute('src');
+         video.load();
+@@ -355,7 +370,7 @@ export default class VideoPlayerWeb
+   replay(): void {
+     this._mountedVideos.forEach((video) => {
+       video.currentTime = 0;
+-      video.play();
++      playVideo(video);
+     });
+     this.playing = true;
+   }
+@@ -371,7 +386,7 @@ export default class VideoPlayerWeb
+     if (firstVideo.paused) {
+       video.pause();
+     } else {
+-      video.play();
++      playVideo(video);
+     }
+     video.currentTime = firstVideo.currentTime;
+     video.volume = firstVideo.volume;
+@@ -403,7 +418,7 @@ export default class VideoPlayerWeb
+       this.playing = true;
+       this._mountedVideos.forEach((mountedVideo) => {
+         if (e.target !== mountedVideo) {
+-          mountedVideo.play();
++          playVideo(mountedVideo);
+         }
+       });
+     };

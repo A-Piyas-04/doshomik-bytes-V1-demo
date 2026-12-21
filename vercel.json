@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npx --yes pnpm@11.9.0 install --frozen-lockfile",
+  "buildCommand": "npx expo export --platform web",
+  "outputDirectory": "dist",
+  "redirects": [
+    { "source": "/p/:id", "destination": "/post/:id", "permanent": true },
+    { "source": "/papers/:id", "destination": "/paper/:id", "permanent": true },
+    { "source": "/courses/:id", "destination": "/course/:id", "permanent": true }
+  ],
+  "rewrites": [{ "source": "/((?!_expo/|assets/|media/|demo-data/).*)", "destination": "/index.html" }],
+  "headers": [
+    { "source": "/_expo/static/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
+    { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
+    { "source": "/media/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] }
+  ]
+}

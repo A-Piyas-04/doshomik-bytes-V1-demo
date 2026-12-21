@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logistic regression: move the boundary</title>
+<style>
+:root,[data-theme="light"]{--bg:#F4F7F8;--surface:#FFFFFF;--elevated:#E9EFF1;--border:#DCE3E6;--divider:#E8EDEF;--text:#151820;--text2:#4A4F58;--text3:#66707A;--accent:#0B7A8C;--on-accent:#FFFFFF;--accent-wash:#DDF1F3;--mint:#2BB3C0;--gold:#EBA10A;--gold-wash:#FFF3D6;--gold-text:#8A5A00;--danger:#D33A40}
+[data-theme="dark"]{--bg:#151820;--surface:#1D2229;--elevated:#272D35;--border:#2F3640;--divider:#252B33;--text:#EEF2F4;--text2:#AAB4BB;--text3:#8D979F;--accent:#2BB3C0;--on-accent:#151820;--accent-wash:rgba(43,179,192,0.16);--mint:#2BB3C0;--gold:#EBA10A;--gold-wash:rgba(235,161,10,0.16);--gold-text:#F5C96B;--danger:#EF5A5F}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:8px 16px 24px}
+.m{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace}
+svg{display:block;width:100%;height:auto;overflow:visible}
+.fig{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 8px 6px}
+.curve{fill:none;stroke:var(--accent);stroke-width:3}
+.axis{stroke:var(--text3);stroke-width:1.5}
+.half{stroke:var(--text3);stroke-width:1;stroke-dasharray:4 4}
+.bound{stroke:var(--gold);stroke-width:3}
+.tick{fill:var(--text3);font-size:11px}
+.lab{fill:var(--text2);font-size:12px}
+.spam{fill:var(--danger)}
+.ham{fill:var(--surface);stroke:var(--accent);stroke-width:2.5}
+.wrong{fill:none;stroke:var(--danger);stroke-width:2}
+.ctl{margin-top:14px}
+.row{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;margin-bottom:2px}
+.row b{font-weight:700}
+.row .v{color:var(--accent);font-weight:700}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;touch-action:manipulation}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--elevated)}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--elevated)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:var(--accent);margin-top:-10px;border:none}
+input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--accent);border:none}
+.out{margin-top:12px;padding:12px 14px;background:var(--surface);border:1px solid var(--border);border-radius:10px;font-size:15px}
+.out .score{font-size:22px;font-weight:700}
+.out .gold{color:var(--gold-text);font-weight:700}
+.key{display:flex;gap:16px;font-size:13px;color:var(--text2);margin:8px 2px 0}
+.key i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px}
+.key .s{background:var(--danger)}
+.key .h{border:2.5px solid var(--accent);background:var(--surface)}
+.note{font-size:13px;color:var(--text2);margin-top:10px}
+/* paper: written by demo/boards/paper.mts */
+:root,[data-theme="light"]{--edge:#151820;--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .42 0 0 0 0 .46 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .1 0 0 0 0 .13 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.06'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E")}
+[data-theme="dark"]{--edge:#C9D3D8;--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.05'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E")}
+.fig,.out{background-color:var(--surface);background-image:var(--grain);background-size:240px 240px;border:2px solid var(--edge);border-radius:6px}
+/* /paper */
+</style>
+</head>
+<body>
+<div class="fig">
+  <svg id="plot" viewBox="0 0 340 230" role="img" aria-label="Twelve emails placed by how many spammy words they contain, with the sigmoid curve of the model and its decision boundary"></svg>
+</div>
+<div class="key"><span><i class="s"></i>spam</span><span><i class="h"></i>not spam</span></div>
+
+<div class="ctl">
+  <div class="row"><label for="w"><b>Weight</b> on spammy words</label><span class="v m" id="wv"></span></div>
+  <input id="w" type="range" min="0.2" max="3" step="0.1" value="0.6">
+  <div class="row"><label for="b"><b>Bias</b></label><span class="v m" id="bv"></span></div>
+  <input id="b" type="range" min="-12" max="0" step="0.5" value="-2">
+</div>
+
+<div class="out" aria-live="polite">
+  <div>Boundary at <span class="gold m" id="cut"></span> spammy words</div>
+  <div><span class="score" id="acc"></span> emails labelled right</div>
+</div>
+<p class="note">p(spam) = sigmoid(weight × words + bias). Above 0.5 the model says spam. Find a boundary that gets 11 right: no single boundary gets all 12, because real data overlaps. Then raise the weight and watch the curve get steeper and more certain.</p>
+
+<script>
+(function () {
+  // Twelve emails: spammy-word count and the true label (1 = spam).
+  var mails = [[0.5,0],[1,0],[1.6,0],[2.2,0],[2.8,0],[3.6,0],[4.1,1],[4.9,0],[5.4,1],[6.3,1],[7.2,1],[8.6,1]];
+  var X0 = 34, X1 = 326, Y0 = 186, Y1 = 22, MAX = 10;
+  var px = function (v) { return X0 + (v / MAX) * (X1 - X0); };
+  var py = function (p) { return Y0 - p * (Y0 - Y1); };
+  var sig = function (z) { return 1 / (1 + Math.exp(-z)); };
+  var svg = document.getElementById('plot');
+  var w = document.getElementById('w'), b = document.getElementById('b');
+  function draw() {
+    var W = parseFloat(w.value), B = parseFloat(b.value);
+    var d = '', s = '';
+    for (var i = 0; i <= 100; i++) { var v = (i / 100) * MAX; d += (i ? 'L' : 'M') + px(v).toFixed(1) + ' ' + py(sig(W * v + B)).toFixed(1); }
+    s += '<line class="axis" x1="' + X0 + '" y1="' + Y0 + '" x2="' + X1 + '" y2="' + Y0 + '"/>';
+    s += '<line class="axis" x1="' + X0 + '" y1="' + Y0 + '" x2="' + X0 + '" y2="' + Y1 + '"/>';
+    s += '<line class="half" x1="' + X0 + '" y1="' + py(0.5) + '" x2="' + X1 + '" y2="' + py(0.5) + '"/>';
+    s += '<text class="tick m" x="' + (X0 - 6) + '" y="' + (py(1) + 4) + '" text-anchor="end">1</text>';
+    s += '<text class="tick m" x="' + (X0 - 6) + '" y="' + (py(0.5) + 4) + '" text-anchor="end">0.5</text>';
+    s += '<text class="tick m" x="' + (X0 - 6) + '" y="' + (py(0) + 4) + '" text-anchor="end">0</text>';
+    for (var t = 0; t <= MAX; t += 2) s += '<text class="tick m" x="' + px(t) + '" y="' + (Y0 + 16) + '" text-anchor="middle">' + t + '</text>';
+    s += '<text class="lab" x="' + X1 + '" y="' + (Y0 + 34) + '" text-anchor="end">spammy words in the email</text>';
+    var cut = -B / W;
+    if (cut >= 0 && cut <= MAX) s += '<line class="bound" x1="' + px(cut) + '" y1="' + Y1 + '" x2="' + px(cut) + '" y2="' + Y0 + '"/>';
+    s += '<path class="curve" d="' + d + '"/>';
+    var right = 0;
+    mails.forEach(function (m) {
+      var p = sig(W * m[0] + B), ok = (p >= 0.5 ? 1 : 0) === m[1];
+      if (ok) right++;
+      var cx = px(m[0]), cy = py(m[1]);
+      s += m[1] ? '<circle class="spam" cx="' + cx + '" cy="' + cy + '" r="7"/>' : '<circle class="ham" cx="' + cx + '" cy="' + cy + '" r="6"/>';
+      if (!ok) s += '<circle class="wrong" cx="' + cx + '" cy="' + cy + '" r="12"/>';
+    });
+    svg.innerHTML = s;
+    document.getElementById('wv').textContent = W.toFixed(1);
+    document.getElementById('bv').textContent = B.toFixed(1);
+    document.getElementById('cut').textContent = cut < 0 ? 'below 0' : cut > MAX ? 'above 10' : cut.toFixed(1);
+    document.getElementById('acc').textContent = right + ' of 12';
+  }
+  w.addEventListener('input', draw);
+  b.addEventListener('input', draw);
+  draw();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A forward pass, by hand</title>
+<style>
+/* The board kit: one sheet of paper per worked example (demo/boards/README.md).
+   Built into every board page by build.mts; edit here, never in demo/artifacts/board-*.html. */
+
+:root{
+--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace;
+--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Noto Serif",serif;
+--math:"Cambria Math","STIX Two Math","STIX Two Text","Latin Modern Math","Iowan Old Style","Palatino Linotype",Georgia,"Noto Serif",serif;
+}
+:root,[data-theme="light"]{
+--bg:#F4F7F8;--text:#151820;--text2:#4A4F58;--text3:#686D74;
+--accent:#0B7A8C;--on-accent:#FFFFFF;--accent-wash:#DDF1F3;--mint:#2BB3C0;
+--gold:#EBA10A;--gold-text:#8A5A00;--mark:rgba(235,161,10,.42);
+--danger:#D33A40;--danger-wash:#FBE4E4;
+--paper:#FFFFFF;--edge:#151820;--rule:rgba(11,122,140,.065);--hair:rgba(21,24,32,.16);
+--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .42 0 0 0 0 .46 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .1 0 0 0 0 .13 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.06'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E");
+}
+[data-theme="dark"]{
+--bg:#151820;--text:#EEF2F4;--text2:#AAB4BB;--text3:#8D979F;
+--accent:#2BB3C0;--on-accent:#151820;--accent-wash:rgba(43,179,192,.18);--mint:#2BB3C0;
+--gold:#EBA10A;--gold-text:#F5C96B;--mark:rgba(235,161,10,.34);
+--danger:#EF5A5F;--danger-wash:rgba(239,90,95,.16);
+--paper:#1F232B;--edge:#C9D3D8;--rule:rgba(238,242,244,.05);--hair:rgba(238,242,244,.18);
+--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .12' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .95 0 0 0 0 .96 0 0 0 1.7 -.66'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.05'/%3E%3Crect width='240' height='240' filter='url(%23s)' opacity='.12'/%3E%3C/svg%3E");
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font:15px/1.5 var(--sans);padding:10px 14px 24px}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.m{font-family:var(--mono)}
+b,strong{font-weight:700}
+
+/* The sheet: white paper with a grain, faint graph rules for the maths, a solid ink edge. */
+.sheet{
+  background-color:var(--paper);
+  background-image:var(--grain),linear-gradient(var(--rule) 1px,transparent 1px),linear-gradient(90deg,var(--rule) 1px,transparent 1px);
+  background-size:240px 240px,24px 24px,24px 24px;
+  background-position:0 0,-1px 11px,9px -1px;
+  border:2px solid var(--edge);border-radius:6px;
+  padding:20px 18px 22px;
+}
+/* Narrow phones: give the width to the content, so figures and their labels keep their size. */
+@media (max-width:370px){body{padding:8px 8px 20px}.sheet{padding:18px 13px 20px}}
+
+/* The opening question, in the lesson's serif. */
+.hook{font:600 21px/1.3 var(--serif);letter-spacing:-.005em;text-wrap:balance}
+.lede{margin-top:8px;color:var(--text2);font-size:15px}
+
+/* A part of the sheet: a dashed fold line and a numbered heading. */
+.part{margin-top:22px;padding-top:18px;border-top:1.5px dashed var(--hair)}
+.part>h2{display:flex;align-items:baseline;gap:10px;margin-bottom:14px;font:700 12px/1.2 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.part>h2 span{color:var(--text3);font-weight:600}
+
+/* Display maths. Variables italic, numbers and operators upright, like a textbook. */
+.eq{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px .3em;padding:4px 0 2px;font:400 25px/1.3 var(--math);color:var(--text)}
+.eq.sm{font-size:21px}
+.eq.xs{font-size:18px}
+.eq.left{justify-content:flex-start}
+.v{font-style:italic;padding-right:.05em}
+.fn{font-style:normal}
+.op{color:var(--text2);padding:0 .02em}
+.eq sub,.eq sup,.math sub,.math sup{font-size:.62em;line-height:0}
+.eq sub{vertical-align:-.3em}
+.eq sup{vertical-align:.62em}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;font-size:.88em;line-height:1.2}
+.frac>:first-child{padding:0 .22em .1em;border-bottom:1.5px solid currentColor;align-self:stretch;text-align:center}
+.frac>:last-child{padding:.1em .22em 0}
+.big{font-size:1.35em;line-height:1}
+.lim{display:inline-flex;flex-direction:column;align-items:center;line-height:1;vertical-align:middle}
+.lim small{font-size:.5em;font-style:italic}
+.paren{font-size:1.25em;font-weight:300;line-height:1}
+/* A small matrix in brackets: <span class="mat"><span>5</span><span>2</span><span>2</span><span>2</span></span>; add style="--cols:3" for three columns. */
+.mat{display:inline-grid;grid-template-columns:repeat(var(--cols,2),auto);gap:0 .8em;padding:.08em .45em;border-left:1.5px solid currentColor;border-right:1.5px solid currentColor;border-radius:4px;line-height:1.3;text-align:center;vertical-align:middle}
+/* inline maths inside a sentence */
+.math{font-family:var(--math);font-size:1.12em;white-space:nowrap}
+
+/* An annotated term: the term, an underbrace, and what it means. */
+/* The brace and label hang outside the term's box (negative margin), so annotated and plain terms
+   share one line; the equation pads itself to make room for them. */
+.ann{--ann:31px;display:inline-flex;flex-direction:column;align-items:center;margin-bottom:calc(-1 * var(--ann))}
+.eq:has(.ann:not(.over)){padding-bottom:35px}
+.eq:has(.ann.over){padding-top:35px}
+.ann>.br{align-self:stretch;height:7px;margin:4px 2px 0;border:1.5px solid var(--accent);border-top:0;border-radius:0 0 5px 5px}
+.ann>.l{margin-top:5px;font:600 12px/1.25 var(--sans);font-style:normal;color:var(--accent);text-align:center;white-space:nowrap}
+.ann.over{flex-direction:column-reverse;margin-bottom:0;margin-top:calc(-1 * var(--ann))}
+.ann.over>.br{margin:0 2px 4px;border:1.5px solid var(--accent);border-bottom:0;border-radius:5px 5px 0 0}
+.ann.over>.l{margin:0 0 5px}
+/* Two-line labels: <div class="eq two">. */
+.eq.two .ann{--ann:46px}
+.eq.two:has(.ann:not(.over)){padding-bottom:50px}
+.eq.two:has(.ann.over){padding-top:50px}
+.ann>:first-child{min-width:1.2em;text-align:center}
+.ann.g>.br{border-color:var(--gold)}
+.ann.g>.l{color:var(--gold-text)}
+.ann.g>:first-child{color:var(--gold-text)}
+
+/* "where" list under an equation: symbol, meaning. */
+.where{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;align-items:baseline;margin-top:16px;font-size:14.5px;line-height:1.4}
+.where dt{font:italic 18px/1.2 var(--math);color:var(--accent);text-align:right;white-space:nowrap}
+.where dt.up{font-style:normal}
+.where sub,.where sup{font-size:.62em;line-height:0}
+.where sub{vertical-align:-.3em}
+.where sup{vertical-align:.6em}
+.where dd{color:var(--text2)}
+
+/* Worked steps, numbered on a dotted line. Revealed one at a time when the list has data-steps. */
+.steps{list-style:none}
+.steps>li{position:relative;padding:0 0 18px 40px}
+.steps>li::before{counter-increment:step;content:counter(step);position:absolute;left:0;top:0;width:28px;height:28px;border:2px solid var(--edge);border-radius:50%;background:var(--paper);font:700 13px/24px var(--mono);text-align:center;color:var(--text)}
+.steps>li::after{content:"";position:absolute;left:13px;top:31px;bottom:3px;border-left:2px dotted var(--hair)}
+.steps>li:last-child{padding-bottom:4px}
+.steps>li:last-child::after{display:none}
+.steps{counter-reset:step}
+.say{display:block;min-height:28px;padding-top:2px;font-weight:650;font-size:15.5px;line-height:1.4}
+.calc{display:block;margin-top:6px;font:15px/1.6 var(--mono);color:var(--text)}
+.calc .op{font-family:var(--mono)}
+/* A plain-words line under a calculation, quiet (note) or in body ink (words):
+   <span class="calc note">Negative: the loss falls.</span> */
+.calc.note,.calc.words{margin-top:2px;font-family:var(--sans);font-size:14px}
+.calc.note{color:var(--text3)}
+.dim{color:var(--text3)}
+.steps>li.in{animation:write .32s ease-out both}
+@keyframes write{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.steps>li.in{animation:none}}
+
+/* A small table of numbers worked out (no outer box: rules only). */
+.tbl{width:100%;border-collapse:collapse;margin-top:8px;font:14.5px/1.4 var(--mono)}
+.tbl th{padding:0 6px 6px 0;font:600 12px/1.2 var(--sans);color:var(--text3);text-align:right;border-bottom:1.5px solid var(--edge)}
+.tbl td{padding:6px 6px 6px 0;text-align:right;border-bottom:1px solid var(--hair);white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .k{font-family:var(--sans);font-weight:600}
+
+/* The next-step button sits at the end of the dotted line. */
+.next{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;margin-top:6px;border:0;border-radius:8px;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:15.5px}
+.next span{font:600 13px var(--mono);opacity:.8}
+.next:active{opacity:.85}
+
+/* The answer: boxed in gold, as on an exam sheet; a key phrase gets a highlighter stroke. */
+.boxed{display:inline-block;padding:1px 9px;border:2px solid var(--gold);border-radius:4px;font-weight:700;color:var(--text)}
+.mark{box-shadow:inset 0 -.48em 0 var(--mark);padding:0 .08em}
+.gold{color:var(--gold-text)}
+.teal{color:var(--accent)}
+.bad{color:var(--danger)}
+
+/* Figures: drawn in ink and teal on the paper, gold for the one thing to notice. */
+.fig{margin-top:10px}
+.fig svg{display:block;width:100%;height:auto;overflow:visible}
+.fig figcaption{margin-top:8px;font-size:13.5px;line-height:1.4;color:var(--text2)}
+/* Font set on the svg, not on text, so a text class on a <g> reaches every label inside it. */
+svg{font-family:var(--sans);font-size:12px}
+svg text{fill:var(--text2)}
+svg .t-b,svg .t-b text{fill:var(--text);font-weight:700}
+svg .t-m,svg .t-m text{font-family:var(--mono)}
+svg .t-a,svg .t-a text{fill:var(--accent);font-weight:600}
+svg .t-g,svg .t-g text{fill:var(--gold-text);font-weight:700}
+svg .t-r,svg .t-r text{fill:var(--danger);font-weight:700}
+svg .ink{stroke:var(--text);fill:none;stroke-width:2}
+svg .axis{stroke:var(--text3);fill:none;stroke-width:1.5}
+svg .grid{stroke:var(--hair);fill:none;stroke-width:1}
+svg .line{stroke:var(--accent);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+svg .line-g{stroke:var(--gold);fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+svg .line-r{stroke:var(--danger);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+svg .dash{stroke-dasharray:4 4}
+svg .f-a{fill:var(--accent)}
+svg .f-m{fill:var(--mint)}
+svg .f-g{fill:var(--gold)}
+svg .f-r{fill:var(--danger)}
+svg .f-ink{fill:var(--text)}
+svg .f-p{fill:var(--paper)}
+svg .f-w{fill:var(--accent-wash)}
+svg .o-ink{stroke:var(--text);stroke-width:2}
+svg .o-a{stroke:var(--accent);stroke-width:2}
+svg .o-g{stroke:var(--gold);stroke-width:2.5}
+
+/* Short facts worth noticing: a symbol or number on the left, the fact on the right. */
+.facts{list-style:none;display:grid;gap:12px}
+.facts li{display:grid;grid-template-columns:76px 1fr;gap:12px;align-items:baseline}
+.facts .lhs{font:400 18px/1.3 var(--math);color:var(--accent);text-align:right;white-space:nowrap}
+.facts .lhs.m{font:600 14px/1.5 var(--mono)}
+.facts .lhs.bad{color:var(--danger)}
+.facts .lhs.gold{color:var(--gold-text)}
+.facts p{font-size:15px;line-height:1.45}
+
+/* The whole idea in one line, under a solid rule. */
+.oneline{margin-top:24px;padding-top:16px;border-top:2px solid var(--edge);font:600 17.5px/1.42 var(--serif)}
+
+/* Check yourself: tap one; it locks, shows the right one and says why. */
+.check .q{font-weight:650;font-size:16px;line-height:1.4}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.opts.col{grid-template-columns:1fr}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:8px 12px;border:1.5px solid var(--edge);border-radius:8px;background:var(--paper);font-weight:600;font-size:15px;line-height:1.3;text-align:left}
+.opt.m{font-family:var(--mono)}
+.opt::after{flex:none;font:700 16px var(--sans)}
+.opt.right{border-color:var(--accent);background:var(--accent-wash);color:var(--accent)}
+.opt.right::after{content:"\2713"}
+.opt.wrong{border-color:var(--danger);background:var(--danger-wash);color:var(--danger)}
+.opt.wrong::after{content:"\2715"}
+.opt.off{opacity:.5}
+.opt:disabled{cursor:default}
+.why{margin-top:12px;font-size:15px;line-height:1.45}
+.why b{margin-right:4px}
+.why .right{color:var(--accent)}
+.why .wrong{color:var(--danger)}
+
+</style>
+</head>
+<body>
+<main class="sheet">
+<p class="hook">A tiny network gets the inputs 1 and 2. What does it answer, and why does one unit say nothing?</p>
+<p class="lede">Each layer weighs its inputs, adds a bias and bends the result. Doing that layer by layer is a forward pass.</p>
+
+<section class="part">
+  <h2><span>01</span>The rule</h2>
+  <div class="eq" role="math" aria-label="h equals ReLU of W x plus b">
+    <span class="v">h</span>
+    <span class="op">=</span>
+    <span class="ann"><span class="fn">ReLU</span><span class="br"></span><span class="l">keep positives</span></span>
+    <span class="ann"><span>(<span class="v">Wx</span> <span class="op">+</span> <span class="v">b</span>)</span><span class="br"></span><span class="l">weigh and add</span></span>
+  </div>
+  <div class="eq" role="math" aria-label="y hat equals w 2 dot h plus b 2" style="margin-top:6px">
+    <span class="v">&ycirc;</span>
+    <span class="op">=</span>
+    <span><span class="v">w</span><sub>2</sub></span>
+    <span class="op">&middot;</span>
+    <span class="v">h</span>
+    <span class="op">+</span>
+    <span><span class="v">b</span><sub>2</sub></span>
+  </div>
+  <dl class="where">
+    <dt>W</dt><dd>one row of weights for each hidden unit</dd>
+    <dt>b</dt><dd>one bias for each hidden unit</dd>
+    <dt class="up">ReLU</dt><dd><span class="math">max(0, <span class="v">z</span>)</span>: a negative becomes 0, a positive passes</dd>
+  </dl>
+</section>
+
+<section class="part">
+  <h2><span>02</span>Work it through</h2>
+  <p>The input is <span class="math"><span class="v">x</span> = [1, 2]</span>. Each unit has its own weights and bias:</p>
+  <table class="tbl" style="margin:4px 0 16px" aria-label="The network's weights and biases">
+    <tr><th>unit</th><th>weights</th><th>bias</th></tr>
+    <tr><td class="k">unit 1</td><td>[1, &minus;1]</td><td>0</td></tr>
+    <tr><td class="k">unit 2</td><td>[0.5, 1]</td><td>&minus;1</td></tr>
+    <tr><td class="k">output</td><td>[2, 1]</td><td>0.5</td></tr>
+  </table>
+  <ol class="steps" data-steps id="work">
+    <li>
+      <span class="say">Unit 1: weigh the inputs, add its bias</span>
+      <span class="calc">z<sub>1</sub> = 1&times;1 + (&minus;1)&times;2 + 0 = <b>&minus;1</b></span>
+    </li>
+    <li>
+      <span class="say">Unit 2, the same way</span>
+      <span class="calc">z<sub>2</sub> = 0.5&times;1 + 1&times;2 + (&minus;1) = <b>1.5</b></span>
+    </li>
+    <li>
+      <span class="say">ReLU: a negative becomes 0</span>
+      <span class="calc">h = [max(0, &minus;1), max(0, 1.5)]</span>
+      <span class="calc" style="margin-top:0">&nbsp;&nbsp;= <b>[0, 1.5]</b></span>
+    </li>
+    <li>
+      <span class="say">The output weighs <span class="math v">h</span> and adds its bias</span>
+      <span class="calc">&ycirc; = 2&times;0 + 1&times;1.5 + 0.5 = <span class="boxed">2.0</span></span>
+      <figure class="fig">
+        <svg viewBox="0 0 282 204" role="img" aria-label="The network. Inputs 1 and 2 feed two hidden units. Unit 1 gets z equals minus 1, so ReLU switches it off and it outputs 0. Unit 2 gets z equals 1.5 and passes it on. The output unit gives 2.0.">
+          <!-- wires, with weights near the unit that receives them -->
+          <line x1="48" y1="52" x2="128" y2="52" class="ink" style="stroke-width:1.5"/>
+          <line x1="48" y1="152" x2="128" y2="152" class="ink" style="stroke-width:1.5"/>
+          <line x1="43.6" y1="63.8" x2="132.4" y2="140.2" class="ink" style="stroke-width:1.5"/>
+          <line x1="43.6" y1="140.2" x2="132.4" y2="63.8" class="ink" style="stroke-width:1.5"/>
+          <line x1="162.3" y1="59.7" x2="235.7" y2="94.3" class="axis dash"/>
+          <line x1="162.3" y1="144.3" x2="235.7" y2="109.7" class="line"/>
+          <rect x="68" y="45" width="12" height="15" class="f-p"/>
+          <text x="74" y="56" text-anchor="middle" class="t-m t-b">1</text>
+          <rect x="68" y="145" width="12" height="15" class="f-p"/>
+          <text x="74" y="156" text-anchor="middle" class="t-m t-b">1</text>
+          <rect x="57" y="80" width="26" height="15" class="f-p"/>
+          <text x="70" y="91" text-anchor="middle" class="t-m t-b">0.5</text>
+          <rect x="60" y="110" width="20" height="15" class="f-p"/>
+          <text x="70" y="121" text-anchor="middle" class="t-m t-b">&minus;1</text>
+          <rect x="193" y="70" width="12" height="15" class="f-p"/>
+          <text x="199" y="81" text-anchor="middle" class="t-m" style="fill:var(--text3);font-weight:700">2</text>
+          <rect x="193" y="120" width="12" height="15" class="f-p"/>
+          <text x="199" y="131" text-anchor="middle" class="t-m t-b">1</text>
+          <!-- inputs -->
+          <circle cx="30" cy="52" r="18" class="f-p o-ink"/>
+          <text x="30" y="57" text-anchor="middle" class="t-b t-m" style="font-size:14px">1</text>
+          <text x="30" y="24" text-anchor="middle" class="t-b" style="font:italic 16px var(--math)">x&#8321;</text>
+          <circle cx="30" cy="152" r="18" class="f-p o-ink"/>
+          <text x="30" y="157" text-anchor="middle" class="t-b t-m" style="font-size:14px">2</text>
+          <text x="30" y="194" text-anchor="middle" class="t-b" style="font:italic 16px var(--math)">x&#8322;</text>
+          <!-- hidden units: unit 1 is off -->
+          <circle cx="146" cy="52" r="18" class="f-p axis dash" style="stroke-width:2"/>
+          <text x="146" y="57" text-anchor="middle" class="t-m" style="font-size:14px;font-weight:700;fill:var(--text3)">0</text>
+          <text x="146" y="24" text-anchor="middle" class="t-m">z = &minus;1</text>
+          <text x="146" y="88" text-anchor="middle" style="fill:var(--text3)">off</text>
+          <circle cx="146" cy="152" r="18" class="f-p o-a"/>
+          <text x="146" y="157" text-anchor="middle" class="t-b t-m" style="font-size:14px">1.5</text>
+          <text x="146" y="194" text-anchor="middle" class="t-m">z = 1.5</text>
+          <!-- output -->
+          <circle cx="252" cy="102" r="20" class="f-p o-g"/>
+          <text x="252" y="107" text-anchor="middle" class="t-g t-m" style="font-size:14px">2.0</text>
+          <text x="252" y="70" text-anchor="middle" class="t-b" style="font:italic 16px var(--math)">&ycirc;</text>
+        </svg>
+        <figcaption>Weights on the wires, biases left out. Unit 1&rsquo;s <span class="math v">z</span> is negative, so ReLU turns it off.</figcaption>
+      </figure>
+    </li>
+  </ol>
+</section>
+
+<section class="part" data-after="work">
+  <h2><span>03</span>Why the bend matters</h2>
+  <p style="margin-bottom:6px">Every activation bends <span class="math v">z</span>. Three common ones at <span class="math"><span class="v">z</span> = &minus;2, 0, 2</span>:</p>
+  <table class="tbl" aria-label="Activations at z equals minus 2, 0 and 2">
+    <tr><th>activation</th><th>&minus;2</th><th>0</th><th>2</th></tr>
+    <tr><td class="k">ReLU</td><td>0</td><td>0</td><td>2</td></tr>
+    <tr><td class="k">sigmoid</td><td>0.12</td><td>0.50</td><td>0.88</td></tr>
+    <tr><td class="k">tanh</td><td>&minus;0.96</td><td>0</td><td>0.96</td></tr>
+  </table>
+  <p style="margin:18px 0 4px">Without a bend, two layers fold into one:</p>
+  <div class="eq sm" role="math" aria-label="w 2 times W x equals w 2 W, times x">
+    <span><span class="v">w</span><sub>2</sub>(<span class="v">Wx</span>)</span>
+    <span class="op">=</span>
+    <span class="ann"><span>(<span class="v">w</span><sub>2</sub><span class="v">W</span>)</span><span class="br"></span><span class="l">one layer</span></span>
+    <span class="v">x</span>
+  </div>
+  <p style="margin-top:8px">Here <span class="math"><span class="v">w</span><sub>2</sub><span class="v">W</span> = [2.5, &minus;1]</span>, so the network would just be <span class="math"><span class="v">&ycirc;</span> = 2.5<span class="v">x</span><sub>1</sub> &minus; <span class="v">x</span><sub>2</sub> &minus; 0.5</span>: one neuron. For <span class="math">[1, 2]</span> it answers 0, not 2.0.</p>
+  <p class="oneline">A forward pass: weigh, add a bias, bend, then repeat for the next layer. <span class="mark">Without the bend, any stack of layers is one layer.</span></p>
+</section>
+
+<section class="part check" data-after="work">
+  <h2><span>04</span>Check yourself</h2>
+  <p class="q">What is <span class="m">ReLU(&minus;3) + ReLU(2)</span>?</p>
+  <div class="opts">
+    <button type="button" class="opt m" data-right>2</button>
+    <button type="button" class="opt m">&minus;1</button>
+    <button type="button" class="opt m">5</button>
+    <button type="button" class="opt m">0</button>
+  </div>
+  <p class="why"><b class="verdict"></b>ReLU turns &minus;3 into 0 and leaves 2 as it is, so the sum is <span class="math">0 + 2 = 2</span>.</p>
+</section>
+</main>
+<script>
+// The board kit's behaviour (demo/boards/README.md): worked steps one tap at a time, and the
+// check-yourself question. No network, no storage; the page works the same every time it opens.
+(function () {
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // <ol class="steps" data-steps>: the first step shows, a button under it reveals the rest. Elements
+  // with data-after="<list id>" appear once the last step is out.
+  Array.prototype.forEach.call(document.querySelectorAll('ol[data-steps]'), function (list) {
+    var items = Array.prototype.slice.call(list.children);
+    if (items.length < 2) return;
+    var after = list.id ? Array.prototype.slice.call(document.querySelectorAll('[data-after="' + list.id + '"]')) : [];
+    var shown = 1;
+    items.forEach(function (li, i) { if (i > 0) li.hidden = true; });
+    after.forEach(function (el) { el.hidden = true; });
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'next';
+    var live = document.createElement('p');
+    live.setAttribute('aria-live', 'polite');
+    live.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)';
+    function label() {
+      button.innerHTML = 'Next step <span>' + (shown + 1) + ' of ' + items.length + '</span>';
+    }
+    label();
+    list.parentNode.insertBefore(button, list.nextSibling);
+    list.parentNode.insertBefore(live, button.nextSibling);
+    button.addEventListener('click', function () {
+      var li = items[shown++];
+      li.hidden = false;
+      if (!reduce) li.classList.add('in');
+      live.textContent = 'Step ' + shown + ': ' + (li.querySelector('.say') || li).textContent;
+      if (shown >= items.length) {
+        button.remove();
+        after.forEach(function (el) { el.hidden = false; });
+      } else {
+        label();
+      }
+    });
+  });
+
+  // <div class="check">: options are .opt buttons, the right one has data-right; .why explains.
+  Array.prototype.forEach.call(document.querySelectorAll('.check'), function (box) {
+    var options = box.querySelectorAll('.opt');
+    var why = box.querySelector('.why');
+    if (why) {
+      why.hidden = true;
+      why.setAttribute('aria-live', 'polite');
+    }
+    Array.prototype.forEach.call(options, function (option) {
+      option.addEventListener('click', function () {
+        var right = option.hasAttribute('data-right');
+        Array.prototype.forEach.call(options, function (other) {
+          other.disabled = true;
+          if (other.hasAttribute('data-right')) other.classList.add('right');
+          else if (other !== option) other.classList.add('off');
+        });
+        if (!right) option.classList.add('wrong');
+        if (why) {
+          var verdict = why.querySelector('.verdict');
+          if (verdict) {
+            verdict.textContent = right ? 'Right.' : 'Not quite.';
+            verdict.className = 'verdict ' + (right ? 'right' : 'wrong');
+          }
+          why.hidden = false;
+        }
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
