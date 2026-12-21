@@ -18,7 +18,8 @@ import { PartLabel, Slab } from './parts';
  *
  * When the paper's card has an explainer video (served by the API, §2.23 of the Prototype 2
  * notes), the slab holds the player: the poster first, then the lesson player's own controls,
- * tinted yellow like the rest of the brief. Until then, it says the video is coming, how long it
+ * tinted yellow like the rest of the brief. The video is the point, so that slab is the thin one
+ * (owner, 21 Dec 2026: the 3D stays visible but shallow) with a narrow margin round the player. Until then, it says the video is coming, how long it
  * will be and what it will cover, with nothing that looks like a video you could start.
  */
 export function VideoTab({ video, explainer, onReadSummary }: { video: BriefVideo; explainer: MediaView | null; onReadSummary: () => void }) {
@@ -26,7 +27,7 @@ export function VideoTab({ video, explainer, onReadSummary }: { video: BriefVide
   const playable = explainer?.url ? { ...explainer, url: explainer.url } : null;
   return (
     <View style={styles.wrap}>
-      <Slab title={t('brief.videoHeading')}>
+      <Slab title={t('brief.videoHeading')} depth={playable ? 'thin' : 'deep'} bodyStyle={playable ? styles.playerBody : undefined}>
         {playable ? (
           <Player media={playable} />
         ) : (
@@ -86,7 +87,9 @@ function ComingSoon({ minutes }: { minutes: BriefVideo['minutes'] }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   wrap: { gap: space.lg, maxWidth: layout.maxTextWidth, width: '100%', alignSelf: 'center' },
-  frame: { borderWidth: 2, borderRadius: radius.sm, overflow: 'hidden', backgroundColor: '#000' },
+  // A narrow margin round the player, so the frame takes little of the video's width.
+  playerBody: { paddingHorizontal: space.sm, paddingTop: space.sm, paddingBottom: space.sm },
+  frame: { borderWidth: 1.5, borderRadius: radius.sm, overflow: 'hidden', backgroundColor: '#000' },
   status: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   covers: { gap: space.sm },
   beat: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },

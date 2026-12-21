@@ -24,6 +24,15 @@ const BACK = 7;
 const RIM = 2;
 const LEDGE = 6;
 
+/**
+ * The thin depth (owner, 21 Dec 2026), for a slab whose content is the point, the Video tab's
+ * player: the same two layers, rim, ledge and shadow, still clearly 3D, but shallow, so the frame
+ * takes little of the video's width.
+ */
+const THIN_BACK = 3;
+const THIN_RIM = 1.5;
+const THIN_LEDGE = 3;
+
 /** How each slab enters: up and in, one after another (`order` staggers them 60 ms apart). */
 export function slabEntering(order: number) {
   return FadeInDown.duration(280).delay(Math.min(order, 6) * 60);
@@ -33,7 +42,8 @@ export function slabEntering(order: number) {
  * A brief card: the heading band (centred display title, no number, no subtitle) over the face,
  * then the content. In the dark theme the face is solid white and everything inside is drawn in
  * the light palette, so text stays ink on white; only the rim, ledge and back layer are dark-theme
- * yellows. `title` may carry a small trailing element (the discussion's count).
+ * yellows. `title` may carry a small trailing element (the discussion's count). `depth="thin"`
+ * keeps the 3D but shallow (the Video tab's player).
  */
 export function Slab({
   title,
@@ -41,19 +51,22 @@ export function Slab({
   children,
   order = 0,
   bodyStyle,
+  depth = 'deep',
 }: {
   title: string;
   aside?: ReactNode;
   children: ReactNode;
   order?: number;
   bodyStyle?: StyleProp<ViewStyle>;
+  depth?: 'deep' | 'thin';
 }) {
+  const thin = depth === 'thin';
   const { scheme, colors } = useTheme();
   // In the dark theme the card is solid white with ink text, edged in solid yellow (owner, 13 Dec 2026).
   const inside = scheme === 'dark' ? briefInsideDark : colors;
   const content = (
     <>
-      <View style={[styles.band, { backgroundColor: inside.briefBand, borderBottomColor: inside.briefRim }]}>
+      <View style={[styles.band, thin ? styles.bandThin : null, { backgroundColor: inside.briefBand, borderBottomColor: inside.briefRim }]}>
         <SlabTitle>{title}</SlabTitle>
         {aside}
       </View>
@@ -61,14 +74,14 @@ export function Slab({
     </>
   );
   return (
-    <Animated.View entering={slabEntering(order)} style={styles.wrap}>
+    <Animated.View entering={slabEntering(order)} style={thin ? styles.wrapThin : styles.wrap}>
       <View
         style={[
-          styles.back,
-          { backgroundColor: colors.briefBack, borderColor: colors.briefRim, boxShadow: `0px 10px 22px ${colors.briefShadow}` },
+          thin ? styles.backThin : styles.back,
+          { backgroundColor: colors.briefBack, borderColor: colors.briefRim, boxShadow: thin ? `0px 4px 10px ${colors.briefShadow}` : `0px 10px 22px ${colors.briefShadow}` },
         ]}
       />
-      <View style={[styles.front, { backgroundColor: inside.briefFace, borderColor: colors.briefRim }]}>
+      <View style={[thin ? styles.frontThin : styles.front, { backgroundColor: inside.briefFace, borderColor: colors.briefRim }]}>
         {scheme === 'dark' ? (
           <ThemeScope scheme="light" colors={briefInsideDark}>
             {content}
@@ -188,6 +201,9 @@ const styles = StyleSheet.create({
   wrap: { paddingRight: BACK, paddingBottom: BACK },
   back: { position: 'absolute', top: BACK, left: BACK, right: 0, bottom: 0, borderRadius: radius.md, borderWidth: RIM },
   front: { borderRadius: radius.md, borderWidth: RIM, borderBottomWidth: LEDGE, overflow: 'hidden' },
+  wrapThin: { paddingRight: THIN_BACK, paddingBottom: THIN_BACK },
+  backThin: { position: 'absolute', top: THIN_BACK, left: THIN_BACK, right: 0, bottom: 0, borderRadius: radius.md, borderWidth: THIN_RIM },
+  frontThin: { borderRadius: radius.md, borderWidth: THIN_RIM, borderBottomWidth: THIN_LEDGE, overflow: 'hidden' },
   band: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -198,6 +214,8 @@ const styles = StyleSheet.create({
     paddingBottom: space.md + 2,
     borderBottomWidth: RIM,
   },
+  // The thin slab's band: a thinner rule and a little less height, so the video gets the room.
+  bandThin: { paddingTop: space.md, paddingBottom: space.md, borderBottomWidth: THIN_RIM },
   title: { fontSize: 17, lineHeight: 24, letterSpacing: 0.5, flexShrink: 1, textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 0 },
   titleBn: { fontSize: 24, lineHeight: 34, flexShrink: 1, textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 0 },
   body: { paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.lg + 2, gap: space.lg },
