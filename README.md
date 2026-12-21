@@ -93,6 +93,12 @@ app screens ──▶ src/api/client.ts ──▶ src/demo/router.ts ──▶ h
   from `apps/mobile` for this: `src/features/research/{ResearchHome,ResearchTab,RoadmapsScreen,
   Timeline,PaperRow,FieldTabs,FieldSwipe}.tsx`, `src/api/types.ts` (`Step.external_url`), and the
   `roadmap.openOutside` string in `src/i18n/en.ts` and `bn.ts`.
+- **Paper tabs (demo only, 21 Dec 2026).** No Connections tab: a paper with a brief has Video |
+  Breakdown | Summary, one without has Summary | Discussion. The Breakdown tab carries a small amber
+  "Trial" badge floating on its top-right corner (`BriefTabOption.badge`). Files that differ from
+  `apps/mobile` for this: `src/features/research/PaperScreen.tsx`,
+  `src/features/research/brief/BriefHeader.tsx`, and the `paper.tabTrial` string in
+  `src/i18n/en.ts` and `bn.ts`.
 - **The mock** (`src/demo/`) is a port of `apps/api`'s logic: visibility and privacy rules,
   pagination, validation errors, XP rules with daily caps in Dhaka time, level-ups and titles,
   practice streaks, quiz scoring, learn-first readiness, search ranking and suggestions. A request

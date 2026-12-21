@@ -220,6 +220,7 @@ export const en = {
   'paper.options': 'Paper options',
   'paper.tabVideo': 'Video',
   'paper.tabBreakdown': 'Breakdown',
+  'paper.tabTrial': 'Trial',
   'brief.problem': 'Problem & Research Questions',
   'brief.method': 'How It Works',
   'brief.data': 'Data & Experiments',

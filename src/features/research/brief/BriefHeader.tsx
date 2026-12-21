@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import type { LearnFirst, PaperDetail } from '@/api/types';
 import { useLang, useT } from '@/i18n';
-import { useArea, type ColorBlock } from '@/theme/area';
+import { readableOn, useArea, type ColorBlock } from '@/theme/area';
 import { BlockScope, useColors } from '@/theme/theme';
 import { layout, motion, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -89,6 +89,8 @@ function BriefHeroBody({ paper, paint, learnFirst, onLearnFirst }: BriefHeroProp
 export interface BriefTabOption<T extends string> {
   value: T;
   label: string;
+  /** A small amber label floating on the tab's top edge ("Trial" on Breakdown, demo only). */
+  badge?: string;
 }
 
 const EASE = Easing.out(Easing.cubic);
@@ -100,6 +102,8 @@ const TRACK = 3;
  */
 const TAB_HEIGHT = 35;
 const TAB_SLOP = { top: 5, bottom: 5 } as const;
+/** How far a tab's top sits below the bar's: the bar's padding, the track's border and its padding. */
+const TAB_TOP = space.xs + 2 + 1 + TRACK;
 
 /**
  * The brief's tabs: the labels alone, no icons (owner, 14 Dec 2026: "only the names"), on a soft grey
@@ -144,10 +148,17 @@ export function BriefTabs<T extends string>({ options, value, onChange }: { opti
           const tint = selected ? colors.onAccent : colors.text;
           return (
             <Tap key={option.value} accessibilityRole="tab" accessibilityState={{ selected }} onPress={() => onChange(option.value)} hitSlop={TAB_SLOP} style={styles.tab}>
-              {/* Four tabs since 20 Dec 2026 (Breakdown): a long label shrinks a little rather than wrap. */}
+              {/* A long label shrinks a little rather than wrap. */}
               <AppText variant="caption" weight={selected ? 'bold' : 'semibold'} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ color: tint }}>
                 {option.label}
               </AppText>
+              {option.badge ? (
+                <View pointerEvents="none" style={[styles.badgeTag, { backgroundColor: colors.highlight, borderColor: colors.surface }]}>
+                  <AppText variant="tiny" weight="bold" style={[styles.badgeText, { color: readableOn(colors.highlight) }]}>
+                    {option.badge}
+                  </AppText>
+                </View>
+              ) : null}
             </Tap>
           );
         })}
@@ -176,4 +187,8 @@ const styles = StyleSheet.create({
   pill: { flex: 1, borderRadius: 6, borderWidth: 1.5, borderBottomWidth: 3 },
   // A label alone, the text a touch above centre to sit on the pill's ledge.
   tab: { flex: 1, minHeight: TAB_HEIGHT, alignItems: 'center', justifyContent: 'center', paddingTop: space.xs + 1, paddingBottom: space.sm },
+  // Floats over the tab's top-right corner, its top flush with the bar's, ringed in the bar's
+  // colour so it reads as lifted off the track. A badge's 4 dp corners (radius.xs), not a pill.
+  badgeTag: { position: 'absolute', top: -TAB_TOP, right: space.xs, paddingHorizontal: 5, paddingVertical: 1, borderRadius: radius.xs, borderWidth: 1 },
+  badgeText: { textTransform: 'uppercase', letterSpacing: 0.6 },
 });

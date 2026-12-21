@@ -34,29 +34,31 @@ import { VideoTab } from './brief/VideoTab';
 import { DotMeter } from './DotMeter';
 import { usePaperDetail } from './library';
 import { pickCard } from './paper-text';
-import { ConnectionsTab, DiscussionTab, SummaryTab } from './PaperSections';
+import { DiscussionTab, SummaryTab } from './PaperSections';
 import { NoteSheet } from './NoteSheet';
 import { SmoothHeight } from '@/ui/Reveal';
 
-type Tab = 'video' | 'breakdown' | 'summary' | 'connections' | 'discussion';
+type Tab = 'video' | 'breakdown' | 'summary' | 'discussion';
 
-const BRIEF_TABS: readonly Tab[] = ['video', 'breakdown', 'summary', 'connections'];
-const CARD_TABS: readonly Tab[] = ['summary', 'connections', 'discussion'];
+// Demo only (owner, 21 Dec 2026): no Connections tab on any paper.
+const BRIEF_TABS: readonly Tab[] = ['video', 'breakdown', 'summary'];
+const CARD_TABS: readonly Tab[] = ['summary', 'discussion'];
 
 /**
  * The paper: one scrolling page in layers. First what it is (meta, title, authors) on a block
  * washed in the paper's area colour, which carries on from the header and ends on a 4 dp ledge of
  * the same colour, deeper (owner, 5 Dec 2026: blocks read as raised, no shadow). Then the one
  * prominent secondary action, "Before you read", as a raised card. Below, three in-page tabs keep
- * the rest out of the way: Summary (the paper in 11 parts, on a tree that grows with this page's scroll),
- * Connections, Discussion; the reading itself stays calm on the white page. The bar at the bottom holds the primary action (open the
+ * the rest out of the way: Summary (the paper in 11 parts, on a tree that grows with this page's scroll)
+ * and Discussion; the reading itself stays calm on the white page. The bar at the bottom holds the primary action (open the
  * paper), raised. (The reading tracker that sat beside it, Mark read and its three steps, was
  * removed on 13 Dec 2026; the private note moved to the options menu.)
  *
  * A paper with a brief (the five-section summary, `@doshomik/shared/papers` briefs) opens on Video
- * instead, with Video | Breakdown | Summary | Connections: Video is one overview of the paper,
+ * instead, with Video | Breakdown | Summary: Video is one overview of the paper,
  * Breakdown a short video for each of the five sections (§44), and the Summary is those five
- * sections, all open, with the discussion at the end. Every other paper keeps the tabs and the tree above. On every paper the tab
+ * sections, all open, with the discussion at the end. Breakdown carries a floating "Trial" badge. (Demo
+ * only, 21 Dec 2026: the Connections tab is gone from both layouts.) Every other paper keeps the tabs and the tree above. On every paper the tab
  * content slides out and in on each change (§27.1; all papers since 14 Dec 2026). §27.
  */
 export function PaperScreen({ id }: { id: string }) {
@@ -88,16 +90,14 @@ export function PaperScreen({ id }: { id: string }) {
     if (brief) {
       return [
         { value: 'video' as const, label: t('paper.tabVideo') },
-        { value: 'breakdown' as const, label: t('paper.tabBreakdown') },
+        { value: 'breakdown' as const, label: t('paper.tabBreakdown'), badge: t('paper.tabTrial') },
         { value: 'summary' as const, label: t('paper.tabSummary') },
-        { value: 'connections' as const, label: t('paper.tabConnections') },
       ];
     }
     const count = discussion.items.length;
     const discussionLabel = count && !discussion.hasNextPage ? t('paper.tabDiscussionCount', { n: count }) : t('paper.tabDiscussion');
     return [
       { value: 'summary' as const, label: t('paper.tabSummary') },
-      { value: 'connections' as const, label: t('paper.tabConnections') },
       { value: 'discussion' as const, label: discussionLabel },
     ];
   }, [brief, discussion.items.length, discussion.hasNextPage, t]);
@@ -233,7 +233,7 @@ export function PaperScreen({ id }: { id: string }) {
 
         {brief ? (
           // The page colour stays put while the content slides over it.
-          <View style={{ backgroundColor: tab === 'connections' ? undefined : colors.bg }}>
+          <View style={{ backgroundColor: colors.bg }}>
             <Animated.View style={swap.style}>
               {tab === 'video' ? (
                 <View style={styles.briefPage}>
@@ -254,7 +254,6 @@ export function PaperScreen({ id }: { id: string }) {
                   <DiscussionPanel paperId={id} />
                 </>
               ) : null}
-              {tab === 'connections' ? <ConnectionsTab paperId={id} /> : null}
             </Animated.View>
           </View>
         ) : null}
@@ -277,7 +276,6 @@ export function PaperScreen({ id }: { id: string }) {
             scroll={viewportH ? { y: scrollY, viewportH } : undefined}
           />
         ) : null}
-        {tab === 'connections' ? <ConnectionsTab paperId={id} /> : null}
         {tab === 'discussion' ? <DiscussionTab paperId={id} /> : null}
         </Animated.View>
         ) : null}

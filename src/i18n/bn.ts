@@ -218,6 +218,7 @@ export const bn: Record<MessageKey, string> = {
   'paper.options': 'পেপারের অপশন',
   'paper.tabVideo': 'ভিডিও',
   'paper.tabBreakdown': 'ভাগে ভাগে',
+  'paper.tabTrial': 'ট্রায়াল',
   'brief.problem': 'সমস্যা ও গবেষণা প্রশ্ন',
   'brief.method': 'কীভাবে কাজ করে',
   'brief.data': 'ডেটা ও পরীক্ষা',
