@@ -11,7 +11,7 @@ blocks, posts with photos and reels, a new profile photo, practice answers, quiz
 progress, XP, levels and titles, notifications, paper saves, notes and reading steps, and search.
 
 Content: 58 posts and reels, 59 lessons, 13 courses, 62 quizzes, and two papers, InstructGPT and
-the student-dropout paper (Dermol & Skrbinjek 2026, with its five section videos). The visitor is
+the student-dropout paper (Dermol & Skrbinjek 2026), each with its five Breakdown section videos. The visitor is
 the seeded `admin` account.
 
 ## Run it
