@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { useToggleSave } from '@/api/research';
 import type { Step } from '@/api/types';
 import { go } from '@/shell/nav';
+import { openExternal } from '@/lib/share';
 import { radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { PaperRow } from './PaperRow';
@@ -18,7 +19,9 @@ export function pathProgress(steps: Step[]) {
  * A roadmap's papers as a vertical timeline, the rows of its card (RoadmapBody), like a course's
  * journey: a mono step number in a square on a rail (filled teal once read, outlined teal on the
  * next one) and the paper. No "Next" badge and no line on why a paper comes at that point (owner,
- * 14 Dec 2026: "don't need these"); the outlined marker alone shows where you are.
+ * 14 Dec 2026: "don't need these"); the outlined marker alone shows where you are. A paper in the
+ * library opens its paper page; one that is not (a step with `external_url`, the demo's sample
+ * roadmaps) opens its official page or PDF outside the app, and shows an arrow out instead of save.
  */
 export function Timeline({ steps }: { steps: Step[] }) {
   const colors = useColors();
@@ -46,7 +49,11 @@ export function Timeline({ steps }: { steps: Step[] }) {
               <View style={[styles.segment, styles.grow, { backgroundColor: index === steps.length - 1 ? 'transparent' : colors.border }]} />
             </View>
             <View style={styles.body}>
-              <PaperRow paper={item.paper} variant="row" compact inset={0} onOpen={go.paper} onToggleSave={(id, save) => toggleSave.mutate({ id, save })} />
+              {item.external_url ? (
+                <PaperRow paper={item.paper} variant="row" compact inset={0} opensOutside onOpen={() => void openExternal(item.external_url!)} />
+              ) : (
+                <PaperRow paper={item.paper} variant="row" compact inset={0} onOpen={go.paper} onToggleSave={(id, save) => toggleSave.mutate({ id, save })} />
+              )}
             </View>
           </View>
         );

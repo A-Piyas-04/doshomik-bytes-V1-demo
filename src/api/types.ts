@@ -387,6 +387,11 @@ export interface Step {
   step: number;
   note: string | null;
   paper: PaperCard;
+  /**
+   * Set when the step's paper is not in the app's library (the demo's sample roadmaps): its
+   * official page or PDF, opened outside the app instead of the paper page.
+   */
+  external_url?: string | null;
 }
 
 export interface Roadmap {

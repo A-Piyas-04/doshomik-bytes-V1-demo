@@ -310,6 +310,7 @@ export const bn: Record<MessageKey, string> = {
   'roadmap.progress': '{total}টির মধ্যে {read}টি পড়া',
   'roadmap.empty': 'এই বিষয়ের রোডম্যাপ এখনো তৈরি হয়নি।',
   'roadmap.why': 'কেন এখানে',
+  'roadmap.openOutside': 'অফিশিয়াল পেজ খুলুন: {title}',
 
 
   'te.fieldNone': 'কোনোটি নয়',

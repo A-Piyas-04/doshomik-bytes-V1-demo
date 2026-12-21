@@ -312,6 +312,7 @@ export const en = {
   'roadmap.progress': '{read} of {total} read',
   'roadmap.empty': 'This field doesn’t have a roadmap yet.',
   'roadmap.why': 'Why here',
+  'roadmap.openOutside': 'Open the official page: {title}',
 
 
   'te.fieldNone': 'None',

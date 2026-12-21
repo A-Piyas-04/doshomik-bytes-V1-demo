@@ -1,48 +1,48 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useFields, useInterests, useRoadmap } from '@/api/research';
-import { useLang, useT } from '@/i18n';
+import { useT } from '@/i18n';
 import { useColors, usePageColors } from '@/theme/theme';
-import { useArea, useAreaPalette, type ColorBlock } from '@/theme/area';
+import { useArea, type ColorBlock } from '@/theme/area';
 import { layout, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { LayerCard } from '@/ui/LayerCard';
 import { ProgressBar } from '@/ui/ProgressBar';
-import { ChipRow } from '@/ui/Chips';
 import { MapTrifold } from '@/ui/icons';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
-import { areaIcon, fieldName } from '../fields';
+import { FieldSwipe } from './FieldSwipe';
+import { FieldTabs } from './FieldTabs';
 import { pathProgress, Timeline } from './Timeline';
 
 /**
- * Roadmaps: one screen. Pick a field with the chips (it opens on the field asked for, else the
- * user's first interest, else the first field), then read its papers in order. The field's head is
- * a block washed in its colour on a ledge of the same colour, deeper, and the papers follow on one
- * sheet, on a rail.
+ * Roadmaps: one screen. Pick a field with the field tabs, or swipe sideways (it opens on the field
+ * asked for, else the user's first interest, else the first field), then read its papers in order
+ * on the field's layered card, on a rail. The same switcher as the Research tab's Roadmaps pane.
  */
 export function RoadmapsScreen({ initialField }: { initialField?: string }) {
   const t = useT();
-  const lang = useLang();
   const colors = useColors();
   const fields = useFields();
   const interests = useInterests();
   const [picked, setPicked] = useState<string | undefined>(initialField);
   const field = picked ?? interests.data?.[0]?.slug ?? fields.data?.[0]?.slug;
 
-  const palette = useAreaPalette();
-  const options = (fields.data ?? []).map((f) => {
-    const c = palette(f.slug);
-    return { value: f.slug, label: fieldName(f, lang), icon: areaIcon(f.slug), color: { solid: c.solid, on: c.on } };
-  });
+  const list = fields.data ?? [];
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <ScreenHeader title={t('roadmap.title')} />
+      {field && list.length ? <FieldTabs fields={list} value={field} onChange={setPicked} /> : null}
       <ScrollView contentContainerStyle={styles.scroll}>
-        {field ? <ChipRow options={options} value={field} onChange={setPicked} style={styles.chips} /> : null}
-        <RoadmapBody field={field} />
+        {field && list.length ? (
+          <FieldSwipe order={list.map((f) => f.slug)} value={field} onChange={setPicked}>
+            <RoadmapBody field={field} />
+          </FieldSwipe>
+        ) : (
+          <RoadmapBody field={field} />
+        )}
       </ScrollView>
     </View>
   );
@@ -50,7 +50,7 @@ export function RoadmapsScreen({ initialField }: { initialField?: string }) {
 
 /**
  * One field's roadmap, on one layered card in the field's colour (owner, 14 Dec 2026: "only the
- * progress bar, then 1 of 5 read"; the field's name is on the ring above). The card's band holds
+ * progress bar, then 1 of 5 read"; the field's name is in the tabs and the head above). The card's band holds
  * the progress, and its papers follow in reading order on a rail. Shared by the Roadmaps screen and
  * the Research tab's Roadmaps pane.
  */
@@ -97,7 +97,6 @@ function RoadmapProgress({ read, total, paint }: { read: number; total: number; 
 const styles = StyleSheet.create({
   root: { flex: 1 },
   scroll: { paddingBottom: space.x5 },
-  chips: { flexGrow: 0, paddingTop: space.md },
   card: { paddingHorizontal: layout.screenPadding, paddingTop: space.xl },
   progress: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   bar: { flex: 1 },

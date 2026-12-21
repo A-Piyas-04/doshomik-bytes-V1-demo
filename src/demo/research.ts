@@ -3,6 +3,7 @@ import type { LearnFirst, PaperDetail, PaperSearchHit, PaperSearchPage, PaperSug
 import { D, nowIso, S, type DemoDb } from './db';
 import { badRequest, found } from './errors';
 import { quizDone } from './practice';
+import { sampleRoadmap } from './roadmaps';
 import type { Route } from './router';
 import { searchWords } from './text';
 import { isCompleted, isVisiblePost, findPost, newestFirst, page, paperCard, readingOf, readingView, withPaperState, type Query } from './views';
@@ -154,14 +155,8 @@ function suggest(query: Query): PaperSuggestions {
 
 export const researchRoutes: Route[] = [
   ['GET', '/fields', () => ({ items: S.fields })],
-  [
-    'GET',
-    '/fields/:slug/roadmap',
-    ({ params }) => {
-      const roadmap = found(S.roadmaps[params.slug!], 'Field');
-      return { field: roadmap.field, steps: roadmap.steps.filter((s) => S.paper_cards[s.paper_id]).map((s) => ({ step: s.step, note: s.note, paper: paperCard(s.paper_id) })) };
-    },
-  ],
+  // The sample roadmaps (roadmaps.ts), in place of the captured ones.
+  ['GET', '/fields/:slug/roadmap', ({ params }) => sampleRoadmap(params.slug!)],
   ['GET', '/papers/search', ({ query }) => searchPage(query)],
   ['GET', '/papers/search/suggest', ({ query }) => suggest(query)],
   [

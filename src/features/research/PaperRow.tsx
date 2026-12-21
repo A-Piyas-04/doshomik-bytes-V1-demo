@@ -8,7 +8,7 @@ import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Tag } from '@/ui/Bits';
 import { IconButton } from '@/ui/IconButton';
-import { BookmarkSimple, Fire, Sparkle } from '@/ui/icons';
+import { ArrowUpRight, BookmarkSimple, Fire, Sparkle } from '@/ui/icons';
 import { EDGE } from '@/ui/Raised';
 import { ColorCap } from '@/ui/ColorCap';
 import { Bone, Pulse } from '@/ui/Skeleton';
@@ -39,6 +39,11 @@ interface PaperRowProps {
   raised?: boolean;
   /** Title words to mark (search results: the words the query matched), normalised as the API cuts them. */
   highlight?: string[];
+  /**
+   * The paper opens outside the app (a sample roadmap's paper that is not in the library): an
+   * arrow out sits where the save toggle would, and opens it too.
+   */
+  opensOutside?: boolean;
 }
 
 /**
@@ -49,7 +54,7 @@ interface PaperRowProps {
  * question the paper asks, the authors, and a footer with the reading dots and the numbers. One
  * tap target (the paper) plus the save toggle, kept side by side so a screen reader reaches both.
  */
-export const PaperRow = memo(function PaperRow({ paper, onOpen, onToggleSave, variant = 'card', compact, note, inset = layout.screenPadding, width, highlight }: PaperRowProps) {
+export const PaperRow = memo(function PaperRow({ paper, onOpen, onToggleSave, variant = 'card', compact, note, inset = layout.screenPadding, width, highlight, opensOutside }: PaperRowProps) {
   const colors = useColors();
   const t = useT();
   const lang = useLang();
@@ -80,8 +85,8 @@ export const PaperRow = memo(function PaperRow({ paper, onOpen, onToggleSave, va
         onPress={() => onOpen(paper.id)}
         onPressIn={card ? () => setPressed(true) : undefined}
         onPressOut={card ? () => setPressed(false) : undefined}
-        accessibilityLabel={paper.title}
-        style={[card ? styles.cardInner : [styles.row, { paddingLeft: inset }], { paddingRight: onToggleSave ? 48 : space.lg }]}
+        accessibilityLabel={opensOutside ? t('roadmap.openOutside', { title: paper.title }) : paper.title}
+        style={[card ? styles.cardInner : [styles.row, { paddingLeft: inset }], { paddingRight: onToggleSave || opensOutside ? 48 : space.lg }]}
       >
         <View style={styles.tags}>
           <Tag label={fieldName(paper.field, lang)} color={area} icon={AreaGlyph} />
@@ -122,7 +127,16 @@ export const PaperRow = memo(function PaperRow({ paper, onOpen, onToggleSave, va
           </View>
         ) : null}
       </Tap>
-      {onToggleSave ? (
+      {opensOutside ? (
+        <IconButton
+          icon={ArrowUpRight}
+          color={colors.textSecondary}
+          size={20}
+          label={t('roadmap.openOutside', { title: paper.title })}
+          onPress={() => onOpen(paper.id)}
+          style={styles.save}
+        />
+      ) : onToggleSave ? (
         <IconButton
           icon={BookmarkSimple}
           weight={paper.saved_by_me ? 'fill' : 'regular'}
