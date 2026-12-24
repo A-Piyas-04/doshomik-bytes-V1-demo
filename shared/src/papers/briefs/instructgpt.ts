@@ -48,6 +48,35 @@ export const instructgptBrief: PaperBrief = {
       ],
     },
     {
+      key: 'data',
+      blocks: [
+        {
+          kind: 'facts',
+          items: [
+            // §3.2, p. 6.
+            { label: 'Data source', text: 'Real prompts sent to the **OpenAI API**, plus some by labellers' },
+            // §3.4, p. 7; Appendix B.
+            { label: 'Labellers', text: 'About **40** contractors, picked by a screening test' },
+          ],
+        },
+        {
+          kind: 'bars',
+          title: 'Prompt types',
+          max: 50,
+          // Table 1, p. 6. The last bar sums Summarization 4.2, Classification 3.5, Other 3.5, Closed QA 2.6, Extract 1.9.
+          items: [
+            { label: 'Generation', value: 45.6, emphasis: true },
+            { label: 'Open QA', value: 12.4 },
+            { label: 'Brainstorming', value: 11.2 },
+            { label: 'Chat', value: 8.4 },
+            { label: 'Rewrite', value: 6.6 },
+            { label: '5 other types', value: 15.7 },
+          ],
+          source: { label: 'Table 1', page: 6 },
+        },
+      ],
+    },
+    {
       key: 'method',
       blocks: [
         {
@@ -66,18 +95,9 @@ export const instructgptBrief: PaperBrief = {
           // "a direct application of RLHF to aligning language models on a broad distribution of language tasks", §2, p. 4.
           text: '**RLHF** (reinforcement learning from human feedback) on the wide mix of real user requests.',
         },
-      ],
-    },
-    {
-      key: 'data',
-      blocks: [
         {
           kind: 'facts',
           items: [
-            // §3.2, p. 6.
-            { label: 'Data source', text: 'Real prompts sent to the **OpenAI API**, plus some by labellers' },
-            // §3.4, p. 7; Appendix B.
-            { label: 'Labellers', text: 'About **40** contractors, picked by a screening test' },
             // §3.5, p. 8.
             { label: 'Models', text: 'GPT-3 at **1.3B, 6B, 175B** parameters' },
             // §3.6, p. 9.
@@ -85,21 +105,6 @@ export const instructgptBrief: PaperBrief = {
             // §3.6, p. 9–10; held-out customers, p. 2.
             { label: 'Evaluation', text: 'Human ratings on prompts from **unseen customers**, plus truthfulness and toxicity tests' },
           ],
-        },
-        {
-          kind: 'bars',
-          title: 'Prompt types',
-          max: 50,
-          // Table 1, p. 6. The last bar sums Summarization 4.2, Classification 3.5, Other 3.5, Closed QA 2.6, Extract 1.9.
-          items: [
-            { label: 'Generation', value: 45.6, emphasis: true },
-            { label: 'Open QA', value: 12.4 },
-            { label: 'Brainstorming', value: 11.2 },
-            { label: 'Chat', value: 8.4 },
-            { label: 'Rewrite', value: 6.6 },
-            { label: '5 other types', value: 15.7 },
-          ],
-          source: { label: 'Table 1', page: 6 },
         },
       ],
     },

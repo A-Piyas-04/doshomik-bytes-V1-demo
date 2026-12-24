@@ -4,11 +4,23 @@ import type {
   BriefCompareBlock,
   BriefFactsBlock,
   BriefFindingsBlock,
+  BriefFigureBlock,
   BriefFlowBlock,
+  BriefForkBlock,
+  BriefGainBlock,
+  BriefGapsBlock,
+  BriefLeadBlock,
+  BriefNote,
+  BriefNotesBlock,
   BriefPointsBlock,
   BriefQuestionsBlock,
+  BriefSplitBlock,
+  BriefStatBlock,
+  BriefTestingBlock,
   BriefTextBlock,
+  BriefTopBlock,
 } from '@doshomik/shared/papers';
+import { Image } from 'expo-image';
 import { Fragment, useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
@@ -17,7 +29,8 @@ import { useColors } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { ArrowDown, ArrowRight } from '@/ui/icons';
-import { PartLabel, RichText, SourceChip, Well } from './parts';
+import { PAPER_FIGURES } from './figures';
+import { RichText, Rule, SourceChip, SubLabel } from './parts';
 
 /** Numbers line up in columns. */
 const TABULAR = { fontVariant: ['tabular-nums' as const] };
@@ -42,6 +55,26 @@ export function BlockView({ block, pdfUrl }: { block: BriefBlock; pdfUrl: string
       return <Findings block={block} />;
     case 'points':
       return <Points block={block} pdfUrl={pdfUrl} />;
+    case 'lead':
+      return <Lead block={block} />;
+    case 'stat':
+      return <Stat block={block} />;
+    case 'split':
+      return <Split block={block} />;
+    case 'notes':
+      return <Notes block={block} />;
+    case 'fork':
+      return <Fork block={block} />;
+    case 'testing':
+      return <Testing block={block} />;
+    case 'gain':
+      return <Gain block={block} />;
+    case 'top':
+      return <Top block={block} />;
+    case 'figure':
+      return <Figure block={block} />;
+    case 'gaps':
+      return <Gaps block={block} />;
   }
 }
 
@@ -49,28 +82,24 @@ export function BlockView({ block, pdfUrl }: { block: BriefBlock; pdfUrl: string
 function TextPart({ block }: { block: BriefTextBlock }) {
   return (
     <View style={styles.part}>
-      <PartLabel>{block.label}</PartLabel>
+      <SubLabel>{block.label}</SubLabel>
       <RichText text={block.text} />
     </View>
   );
 }
 
-/**
- * The research questions, set apart from the Problem by design, not by a new colour: a deeper
- * yellow panel with a firm rim, each question behind a large "Q1" in the heading face.
- */
+/** The research questions, each behind its "Q1" in the heading face, straight on the card. */
 function Questions({ block }: { block: BriefQuestionsBlock }) {
-  const colors = useColors();
   return (
-    <View style={[styles.questions, { backgroundColor: colors.briefDeep, borderColor: colors.briefRim }]}>
-      <PartLabel>{block.label}</PartLabel>
+    <View style={styles.questions}>
+      <SubLabel>{block.label}</SubLabel>
       <View accessibilityRole="list" style={styles.questionList}>
         {block.items.map((question, index) => (
           <View key={question} style={styles.question}>
-            <AppText variant="title" style={[styles.qMark, DISPLAY]} importantForAccessibility="no">
+            <AppText variant="title" tone="textSecondary" style={[styles.qMark, DISPLAY]} importantForAccessibility="no">
               {`Q${index + 1}`}
             </AppText>
-            <AppText variant="lead" style={[styles.flex, styles.questionText]}>
+            <AppText variant="lead" weight="medium" style={[styles.flex, styles.questionText]}>
               {question}
             </AppText>
           </View>
@@ -141,7 +170,7 @@ function Facts({ block }: { block: BriefFactsBlock }) {
           accessibilityLabel={`${item.label}: ${item.text.replace(/\*\*/g, '')}`}
         >
           <View style={styles.factLabel}>
-            <PartLabel>{item.label}</PartLabel>
+            <SubLabel>{item.label}</SubLabel>
           </View>
           <View style={styles.flex}>
             <RichText text={item.text} variant="body" />
@@ -156,7 +185,7 @@ function Facts({ block }: { block: BriefFactsBlock }) {
 const INLINE_LABEL_MAX = 15;
 
 /**
- * A bar chart of percentages in a sunken well. Emphasis bars are ink, the rest the deepest yellow.
+ * A bar chart of percentages. Emphasis bars are ink, the rest the deepest yellow.
  * Bars grow from the left when the chart appears. A reference value (50%, a tie) is a mark through
  * every track at the same place, named once above the first track.
  */
@@ -168,7 +197,7 @@ function Bars({ block, pdfUrl }: { block: BriefBarsBlock; pdfUrl: string | null 
   const valueText = (item: BriefBarsBlock['items'][number]) => `${item.value}%${item.plusMinus ? ` ±${item.plusMinus}` : ''}`;
 
   const track = (item: BriefBarsBlock['items'][number], index: number) => (
-    <View style={[styles.track, { backgroundColor: colors.briefFace, borderColor: colors.briefDeep }]}>
+    <View style={[styles.track, { backgroundColor: colors.briefWell, borderColor: colors.briefDeep }]}>
       <GrowBar
         index={index}
         style={{ width: percent(item.value), backgroundColor: item.emphasis ? colors.text : colors.briefBack }}
@@ -178,12 +207,12 @@ function Bars({ block, pdfUrl }: { block: BriefBarsBlock; pdfUrl: string | null 
   );
 
   return (
-    <Well>
+    <View style={styles.chart}>
       <View style={styles.barsHead}>
-        <AppText variant="bodyStrong" style={styles.flex}>
+        <AppText variant="lead" weight="bold" style={styles.flex}>
           {block.title}
         </AppText>
-        <SourceChip source={block.source} pdfUrl={pdfUrl} />
+        {block.source ? <SourceChip source={block.source} pdfUrl={pdfUrl} /> : null}
       </View>
       {block.meaning ? <RichText text={block.meaning} variant="body" /> : null}
       <View style={stacked ? styles.barsStacked : styles.barsInline} accessibilityRole="list">
@@ -225,7 +254,7 @@ function Bars({ block, pdfUrl }: { block: BriefBarsBlock; pdfUrl: string | null 
           {block.note}
         </AppText>
       ) : null}
-    </Well>
+    </View>
   );
 }
 
@@ -248,15 +277,15 @@ function Compare({ block, pdfUrl }: { block: BriefCompareBlock; pdfUrl: string |
       <AppText variant="headline" style={[DISPLAY, TABULAR]} numberOfLines={1}>
         {item.display}
       </AppText>
-      <View style={[styles.track, { backgroundColor: colors.briefFace, borderColor: colors.briefDeep }]}>
+      <View style={[styles.track, { backgroundColor: colors.briefWell, borderColor: colors.briefDeep }]}>
         <GrowBar index={index} style={{ width: `${Math.max(SLIVER, (item.value / max) * 100)}%`, backgroundColor: item.emphasis ? colors.text : colors.briefBack }} />
       </View>
     </View>
   );
   return (
-    <Well>
+    <View style={styles.chart}>
       <View style={styles.barsHead}>
-        <AppText variant="bodyStrong" style={styles.flex}>
+        <AppText variant="lead" weight="bold" style={styles.flex}>
           {block.title}
         </AppText>
         <SourceChip source={block.source} pdfUrl={pdfUrl} />
@@ -267,7 +296,7 @@ function Compare({ block, pdfUrl }: { block: BriefCompareBlock; pdfUrl: string |
         {side(block.items[1], 1)}
       </View>
       <RichText text={block.text} variant="body" />
-    </Well>
+    </View>
   );
 }
 
@@ -309,7 +338,7 @@ function Points({ block, pdfUrl }: { block: BriefPointsBlock; pdfUrl: string | n
   return (
     <View style={styles.points}>
       <View style={styles.pointsHead}>
-        <PartLabel>{block.label}</PartLabel>
+        <SubLabel>{block.label}</SubLabel>
         {block.source ? <SourceChip source={block.source} pdfUrl={pdfUrl} /> : null}
       </View>
       {block.items.map((item) => (
@@ -326,10 +355,280 @@ function Points({ block, pdfUrl }: { block: BriefPointsBlock; pdfUrl: string | n
   );
 }
 
+/** The section's point, as one large line. */
+function Lead({ block }: { block: BriefLeadBlock }) {
+  return <AppText variant="headline">{block.text}</AppText>;
+}
+
+/** The size of the data, big, with what it counts beside it, and where it comes from under both. */
+function Stat({ block }: { block: BriefStatBlock }) {
+  return (
+    <View style={styles.stat}>
+      <View style={styles.statRow} accessible accessibilityLabel={`${block.value} ${block.title}, ${block.text}`}>
+        <AppText variant="stat" style={[styles.statValue, DISPLAY]}>
+          {block.value}
+        </AppText>
+        <View style={styles.statSide}>
+          <AppText variant="bodyStrong">{block.title}</AppText>
+          <AppText variant="label">{block.text}</AppText>
+        </View>
+      </View>
+      <View style={styles.pair}>
+        <AppText variant="lead" weight="bold">
+          {block.source.title}
+        </AppText>
+        <AppText variant="body" tone="textSecondary">
+          {block.source.text}
+        </AppText>
+      </View>
+    </View>
+  );
+}
+
+/** One bar for the whole, split at the first part's share, with both counts under it. */
+function Split({ block }: { block: BriefSplitBlock }) {
+  const colors = useColors();
+  const total = block.items[0].value + block.items[1].value;
+  const share = (value: number) => ((value / total) * 100).toFixed(1);
+  return (
+    <View style={styles.part}>
+      <SubLabel>{block.label}</SubLabel>
+      <View style={[styles.splitBar, { backgroundColor: colors.briefBack }]} importantForAccessibility="no">
+        <GrowBar index={0} style={{ width: `${(block.items[0].value / total) * 100}%`, backgroundColor: colors.text }} />
+      </View>
+      <View style={styles.columns}>
+        {block.items.map((item, index) => (
+          <View key={item.label} style={styles.flex} accessible accessibilityLabel={`${item.label}: ${item.value}, ${share(item.value)}%`}>
+            <AppText variant="headline" style={[styles.splitValue, DISPLAY, TABULAR]}>
+              {String(item.value)}
+            </AppText>
+            <View style={styles.key}>
+              <View style={[styles.swatch, { backgroundColor: index === 0 ? colors.text : colors.briefBack }]} />
+              <AppText variant="label" style={styles.shrink}>{`${item.label} · ${share(item.value)}%`}</AppText>
+            </View>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function NoteLines({ items, accent }: { items: BriefNote[]; accent?: boolean }) {
+  return items.map((item) => <RichText key={item.term} text={`**${item.term}:** ${item.text}`} variant="body" tone={accent ? 'accent' : 'text'} />);
+}
+
+/** Lines that open with a bold term. */
+function Notes({ block }: { block: BriefNotesBlock }) {
+  return (
+    <View style={styles.part}>
+      {block.label ? <SubLabel>{block.label}</SubLabel> : null}
+      <NoteLines items={block.items} accent={block.tone === 'accent'} />
+    </View>
+  );
+}
+
+/**
+ * One input, two methods: a connector drawn from the middle of the card to the middle of each
+ * branch, at any width. The branches are the only boxes, because they are the diagram's nodes.
+ */
+function Fork({ block }: { block: BriefForkBlock }) {
+  const colors = useColors();
+  const line = { borderColor: colors.text };
+  return (
+    <View style={styles.part}>
+      <SubLabel>{block.label}</SubLabel>
+      <AppText variant="lead" weight="bold">
+        {block.input}
+      </AppText>
+      <View>
+        <View style={styles.connector} importantForAccessibility="no-hide-descendants">
+          <View style={[styles.stem, { backgroundColor: colors.text }]} />
+          <View style={styles.flex}>
+            <View style={[styles.armLeft, line]} />
+          </View>
+          <View style={styles.flex}>
+            <View style={[styles.armRight, line]} />
+          </View>
+        </View>
+        <View style={styles.branches}>
+          {block.branches.map((branch) => (
+            <View key={branch.title} style={[styles.branch, { backgroundColor: colors.briefWell, borderColor: colors.briefDeep }]} accessible>
+              <AppText variant="headline" style={DISPLAY}>
+                {branch.title}
+              </AppText>
+              <AppText variant="bodyStrong">{branch.method}</AppText>
+              <AppText variant="body">{branch.text}</AppText>
+            </View>
+          ))}
+        </View>
+      </View>
+      {block.notes ? <NoteLines items={block.notes} /> : null}
+    </View>
+  );
+}
+
+/** What was compared, then the folds as a row of blocks: the ink one is held out to test. */
+function Testing({ block }: { block: BriefTestingBlock }) {
+  const colors = useColors();
+  const { folds } = block;
+  return (
+    <View style={styles.stat}>
+      <View style={styles.pair}>
+        <SubLabel>{block.label}</SubLabel>
+        <AppText variant="lead" weight="bold">
+          {block.title}
+        </AppText>
+        <AppText variant="body">{block.text}</AppText>
+      </View>
+      <View style={styles.part}>
+        <AppText variant="lead" weight="bold">
+          {folds.title}
+        </AppText>
+        <View style={styles.folds} importantForAccessibility="no-hide-descendants">
+          {Array.from({ length: folds.count }, (_, index) => {
+            const tests = index === folds.count - 1;
+            return <View key={index} style={[styles.fold, { backgroundColor: tests ? colors.text : colors.briefBand, borderColor: tests ? colors.text : colors.briefBack }]} />;
+          })}
+        </View>
+        <AppText variant="bodyStrong">{folds.caption}</AppText>
+        <AppText variant="body" tone="textSecondary">
+          {folds.text}
+        </AppText>
+      </View>
+      {block.notes ? <NoteLines items={block.notes} /> : null}
+    </View>
+  );
+}
+
+/** What the chart above adds up to, in one line, with its conditions under it. */
+function Gain({ block }: { block: BriefGainBlock }) {
+  return (
+    <View style={styles.pair}>
+      <RichText text={`**${block.value}** ${block.text}`} />
+      {block.note ? (
+        <AppText variant="body" tone="textSecondary">
+          {block.note}
+        </AppText>
+      ) : null}
+    </View>
+  );
+}
+
+/** The top of a ranking, in large lines. */
+function Top({ block }: { block: BriefTopBlock }) {
+  return (
+    <View style={styles.part}>
+      <SubLabel>{block.label}</SubLabel>
+      {block.items.map((item) => (
+        <AppText key={item} variant="lead" weight="bold">
+          {item}
+        </AppText>
+      ))}
+      {block.note ? (
+        <AppText variant="body" tone="textSecondary">
+          {block.note}
+        </AppText>
+      ) : null}
+    </View>
+  );
+}
+
+/** The paper's own figure, whole and unaltered, under the number it explains. Without the file, the words still stand. */
+function Figure({ block }: { block: BriefFigureBlock }) {
+  const colors = useColors();
+  const figure = PAPER_FIGURES[block.image];
+  return (
+    <View style={styles.chart}>
+      <SubLabel>{block.label}</SubLabel>
+      <View style={styles.statRow} accessible accessibilityLabel={`${block.value} ${block.text}`}>
+        <AppText variant="headline" style={[styles.figureValue, DISPLAY]}>
+          {block.value}
+        </AppText>
+        <AppText variant="body" style={styles.flex}>
+          {block.text}
+        </AppText>
+      </View>
+      {figure ? (
+        <View style={[styles.figure, { borderColor: colors.briefDeep }]}>
+          <Image source={figure.source} style={{ width: '100%', aspectRatio: figure.width / figure.height }} contentFit="contain" accessible accessibilityLabel={block.alt} />
+        </View>
+      ) : null}
+      <AppText variant="body">{block.caption}</AppText>
+      {block.note ? (
+        <AppText variant="body" tone="textSecondary">
+          {block.note}
+        </AppText>
+      ) : null}
+      {figure ? (
+        <AppText variant="caption" tone="textSecondary">
+          {block.credit}
+        </AppText>
+      ) : null}
+    </View>
+  );
+}
+
+/** Each gap in ink with the step that would fill it under an arrow in teal, a hairline between pairs. */
+function Gaps({ block }: { block: BriefGapsBlock }) {
+  const colors = useColors();
+  return (
+    <View style={styles.chart}>
+      <SubLabel>{block.label}</SubLabel>
+      {block.items.map((item) => (
+        <Fragment key={item.gap}>
+          <View style={styles.pair}>
+            <AppText variant="lead" weight="bold">
+              {item.gap}
+            </AppText>
+            <View style={styles.point}>
+              <View style={styles.pointMark}>
+                <ArrowRight size={14} weight="bold" color={colors.accent} />
+              </View>
+              <AppText variant="reading" tone="accent" style={styles.flex}>
+                {item.next}
+              </AppText>
+            </View>
+          </View>
+          <Rule />
+        </Fragment>
+      ))}
+      {block.note ? (
+        <AppText variant="body" tone="textSecondary">
+          {block.note}
+        </AppText>
+      ) : null}
+    </View>
+  );
+}
+
+const FORK_GAP = space.md;
+
 const styles = StyleSheet.create({
+  chart: { gap: space.md },
+  pair: { gap: space.xs },
+  shrink: { flexShrink: 1 },
+  stat: { gap: space.lg },
+  statRow: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
+  statValue: { fontSize: 31, lineHeight: 40 },
+  statSide: { flex: 1, gap: 2 },
+  splitBar: { height: 16, borderRadius: 4, overflow: 'hidden' },
+  splitValue: { fontSize: 22, lineHeight: 30 },
+  columns: { flexDirection: 'row', gap: space.md },
+  key: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 },
+  swatch: { width: 8, height: 8, borderRadius: 2 },
+  connector: { height: 22, flexDirection: 'row', gap: FORK_GAP },
+  stem: { position: 'absolute', left: '50%', marginLeft: -1, top: 0, width: 2, height: 11 },
+  armLeft: { position: 'absolute', left: '50%', right: -FORK_GAP / 2, top: 10, bottom: 0, borderTopWidth: 2, borderLeftWidth: 2 },
+  armRight: { position: 'absolute', right: '50%', left: -FORK_GAP / 2, top: 10, bottom: 0, borderTopWidth: 2, borderRightWidth: 2 },
+  branches: { flexDirection: 'row', gap: FORK_GAP },
+  branch: { flex: 1, borderWidth: 1.5, borderRadius: radius.sm, padding: space.md, gap: space.xs },
+  folds: { flexDirection: 'row', gap: space.xs },
+  fold: { flex: 1, height: 16, borderRadius: 3, borderWidth: 1.5 },
+  figure: { borderWidth: 1.5, borderRadius: radius.sm, overflow: 'hidden', backgroundColor: '#FFFFFF' },
+  figureValue: { fontSize: 24, lineHeight: 32 },
   flex: { flex: 1 },
   part: { gap: space.sm },
-  questions: { borderWidth: 2, borderRadius: radius.sm, padding: space.md + 2, gap: space.md },
+  questions: { gap: space.md },
   questionList: { gap: space.md },
   question: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
   qMark: { width: 34, fontSize: 15, lineHeight: 22 },

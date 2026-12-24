@@ -5,9 +5,10 @@ import type { PaperBrief } from './types';
  * 14 Dec 2026), written to the same rules as InstructGPT's (one short line per point, for a
  * beginner). The owner supplied a draft extraction; every line was rechecked against the published
  * paper (Discover Education 5:655), and pages are the PDF's own. The paper states its research
- * questions (§2.4, p. 7); the three below are those, shortened. The paper's figures are not
- * reproduced (CC BY-NC-ND allows no adapted material): both charts are drawn from numbers the paper
- * prints, each linking to its page. Decisions and the paper's own inconsistencies are recorded in
+ * questions (§2.4, p. 7); the three below are those, shortened. The sections follow the owner's
+ * mobile references of 24 Dec 2026 (§47). The charts are drawn from numbers the paper prints. One
+ * figure, the survival curves by citizenship, is the paper's own and must stay unchanged (CC
+ * BY-NC-ND allows no adapted material). The paper's own inconsistencies are recorded in
  * docs/frontend-implementation-notes.md §39.
  */
 export const studentdropoutBrief: PaperBrief = {
@@ -31,76 +32,91 @@ export const studentdropoutBrief: PaperBrief = {
     {
       key: 'problem',
       blocks: [
-        {
-          kind: 'text',
-          label: 'Problem',
-          // §1, p. 2 ("HEIs still struggle to detect at-risk students early"); data burden: §2.3, p. 6. Key idea: Abstract, p. 1.
-          text: 'Universities struggle to spot students who will **drop out** in time to help. Most prediction models need rich data many universities can’t collect. **Key idea:** predict who leaves, and when, from basic **enrolment data**.',
-        },
+        // §1, p. 2 ("HEIs still struggle to detect at-risk students early"); basic data only: Abstract, p. 1.
+        { kind: 'lead', text: 'Can existing student records help universities spot dropout risk early?' },
         {
           kind: 'questions',
-          label: 'Research questions',
+          label: 'Three research questions',
           // §2.4, p. 7, the paper's own three, shortened.
+          items: ['Can basic records predict dropout accurately?', 'Do the risk factors match earlier research?', 'Which student details predict dropout best?'],
+        },
+      ],
+      sources: [{ label: '§2.4', page: 6, toPage: 7 }],
+    },
+    {
+      key: 'data',
+      blocks: [
+        {
+          kind: 'stat',
+          // §3.2, p. 7; the institution: Acknowledgements, p. 20.
+          value: '1,385',
+          title: 'Bachelor’s students',
+          text: '2 programmes · Slovenia',
+          source: { title: 'ISSBS student information system', text: 'Business & economics · 2014/15–2024/25' },
+        },
+        {
+          kind: 'split',
+          label: 'Student outcomes',
+          // Table 1, p. 10 (also §4.1). The shares are worked out from the counts: the paper's own
+          // percentages in that table don't match them (§39).
           items: [
-            'How well can basic enrolment data predict who drops out?',
-            'Do its risk factors match what earlier research found?',
-            'Which enrolment details predict dropout best?',
+            { label: 'Dropout', value: 843 },
+            { label: 'No dropout', value: 542 },
           ],
         },
+        {
+          kind: 'notes',
+          label: 'What is recorded?',
+          // §3.2–3.3, p. 7–8.
+          items: [
+            { term: 'Student background', text: 'age, gender, residence, citizenship, prior school, employment' },
+            { term: 'Study details', text: 'programme, mode, observation years, dropout status' },
+          ],
+        },
+        // Data availability, p. 20.
+        { kind: 'notes', tone: 'accent', items: [{ term: 'Access', text: 'anonymised data, available from authors upon reasonable request.' }] },
+      ],
+      sources: [
+        { label: '§3.2–3.3', page: 7, toPage: 8 },
+        { label: 'Table 1', page: 10 },
+        { label: 'Data availability', page: 20 },
       ],
     },
     {
       key: 'method',
       blocks: [
         {
-          kind: 'flow',
-          // The four stages of §3.4, p. 8–9; 1,385 students and the 10-year frame: §3.1–3.2, p. 7.
-          steps: [
-            { title: 'Gather sign-up records', text: 'Basic details each student gave when they enrolled.', data: '1,385 students' },
-            { title: 'Race four models', text: 'Each learns to spot dropouts; a **Random Forest** wins.', data: '4 models' },
-            { title: 'Find what matters', text: 'Shuffle one detail at a time and watch accuracy fall.' },
-            { title: 'Ask when, not just who', text: '**Survival analysis** tracks how risk changes over the years.', data: '10 years' },
+          kind: 'fork',
+          label: 'Proposed approach',
+          // §3.4, p. 8–9.
+          input: 'Student enrolment records',
+          branches: [
+            { title: 'WHO?', method: 'Random Forest', text: 'Predicts who may drop out.' },
+            { title: 'WHEN?', method: 'Survival analysis', text: 'Examines risk over time.' },
           ],
-          source: { label: '§3.4', page: 8 },
+          notes: [
+            { term: 'Timing tools', text: 'Cox regression + Kaplan–Meier curves.' },
+            { term: 'Feature importance', text: 'Shuffle one variable and measure the model’s performance loss.' },
+          ],
         },
         {
-          kind: 'text',
-          label: 'Contribution',
-          // "novel in combining it with survival analysis and relying exclusively on basic enrolment data", Abstract, p. 1.
-          text: 'A **Random Forest** paired with **survival analysis**, using only the data every university already has.',
+          kind: 'testing',
+          label: 'Testing procedure',
+          title: '4 models compared',
+          text: 'Random Forest, gradient boosting, neural network and logistic regression.',
+          // §3.4, p. 8.
+          folds: {
+            title: '10-fold cross-validation',
+            count: 10,
+            caption: '9 groups train · 1 group tests',
+            text: 'Rotate 10 times; tune within training folds. No external test institution.',
+          },
+          notes: [{ term: 'Evaluation', text: 'Accuracy, AUC, F1 and other metrics.' }],
         },
       ],
-    },
-    {
-      key: 'data',
-      blocks: [
-        {
-          kind: 'facts',
-          items: [
-            // §3.2, p. 7; the institution: Acknowledgements, p. 20.
-            { label: 'Data source', text: 'Anonymised records from one Slovenian school’s information system' },
-            // §3.2, p. 7; Abstract, p. 1.
-            { label: 'Students', text: '**1,385** bachelor’s students in business and economics, 2014 to 2024' },
-            // §3.4, p. 8–9.
-            { label: 'Models', text: '**Random Forest**, plus Cox regression and Kaplan–Meier curves for timing' },
-            // §3.4, p. 8.
-            { label: 'Baselines', text: 'Logistic regression, gradient boosting and a neural network' },
-            // §3.4, p. 8.
-            { label: 'Evaluation', text: '**10-fold cross-validation**: every student is tested once, unseen' },
-          ],
-        },
-        {
-          kind: 'bars',
-          title: 'Students in the data',
-          max: 100,
-          // Table 1, p. 10: 843 dropout and 542 non-dropout of 1,385 (also §4.1, p. 10). The shares are
-          // computed from those counts (60.87%, 39.13%); the paper prints the counts, not the shares.
-          items: [
-            { label: 'Dropout', value: 60.9, emphasis: true },
-            { label: 'No dropout', value: 39.1 },
-          ],
-          source: { label: 'Table 1', page: 10 },
-        },
+      sources: [
+        { label: '§3.4', page: 8, toPage: 9 },
+        { label: '§4.1–4.3', page: 10, toPage: 16 },
       ],
     },
     {
@@ -108,9 +124,7 @@ export const studentdropoutBrief: PaperBrief = {
       blocks: [
         {
           kind: 'bars',
-          title: 'Accuracy by model',
-          meaning: 'The best model was right about **89 students in 100**.',
-          note: 'Each student tested once, unseen. No data from other schools.',
+          title: 'Reported model accuracy',
           max: 100,
           // §4, p. 9 (gradient boosting 0.733, neural network 0.691) and p. 10 (Random Forest 0.886,
           // logistic regression 0.618); Random Forest also in Table 3, p. 11.
@@ -120,70 +134,62 @@ export const studentdropoutBrief: PaperBrief = {
             { label: 'Neural network', value: 69.1 },
             { label: 'Logistic regression', value: 61.8 },
           ],
-          source: { label: '§4', page: 9 },
         },
-        {
-          kind: 'compare',
-          title: 'Of 843 real dropouts',
-          relation: 'versus',
-          // Table 1, p. 10: 777 true positives and 66 false negatives; 42 of the 542 who stayed flagged.
-          items: [
-            { label: 'Spotted', value: 777, display: '777', emphasis: true },
-            { label: 'Missed', value: 66, display: '66' },
-          ],
-          text: 'It also wrongly flagged **42** of the 542 who didn’t drop out.',
-          source: { label: 'Table 1', page: 10 },
-        },
-        {
-          kind: 'compare',
-          title: 'Dropout risk by citizenship',
-          relation: 'versus',
-          // Citizenship HR = 2.41, international against domestic, §4.3, p. 13.
-          items: [
-            { label: 'Domestic', value: 1, display: '1×' },
-            { label: 'International', value: 2.41, display: '2.41×', emphasis: true },
-          ],
-          text: 'International students had over **double** the risk of dropping out.',
-          source: { label: '§4.3', page: 13 },
-        },
-        {
-          kind: 'findings',
-          items: [
-            // §4.2, p. 13; Fig. 1.
-            { value: 'Top 2', text: 'Strongest signals: where students live and their **school track**.' },
-            // Age HR = 0.95, "5% lesser probability" per year, §4.3, p. 13.
-            { value: '−5%', text: 'Lower dropout risk for each extra **year of age**.' },
-          ],
-        },
+        // 88.6 − 73.3. AUC: Table 3, p. 11; it is not a percentage.
+        { kind: 'gain', value: '+15.3 percentage points', text: 'vs next-best model', note: 'AUC 0.961 · Internal validation only' },
       ],
+      sources: [
+        { label: '§4', page: 9, toPage: 10 },
+        { label: 'Table 3', page: 11 },
+      ],
+      more: {
+        title: 'Risk factors',
+        blocks: [
+          {
+            kind: 'top',
+            label: 'WHO? · Strongest predictors',
+            // §4.2, p. 13; Fig. 1.
+            items: ['Place of residence', 'Prior secondary-school programme'],
+            note: 'Associated with dropout, not proven causes.',
+          },
+          {
+            kind: 'figure',
+            label: 'WHEN? · Timing of dropout',
+            // Citizenship HR = 2.41, international against domestic; age HR = 0.95; gender HR = 1.30. §4.3, p. 13.
+            value: '2.41×',
+            text: 'Estimated dropout hazard for international vs domestic students.',
+            image: 'studentdropout-survival-citizenship',
+            alt: 'Kaplan–Meier survival curves by citizenship over ten observation years. The curve for foreign students falls faster than the one for domestic students throughout.',
+            caption: 'A steeper decline means fewer students remain enrolled over time.',
+            note: 'Younger age and male gender also related to timing.',
+            credit: 'Figure: Dermol & Skrbinjek, 2026; CC BY-NC-ND 4.0, unchanged.',
+          },
+        ],
+        sources: [
+          { label: 'Fig. 1', page: 13 },
+          { label: '§4.3', page: 13 },
+          { label: 'Fig. 5', page: 15 },
+        ],
+      },
     },
     {
       key: 'limits',
       blocks: [
         {
-          kind: 'points',
-          role: 'limitations',
-          label: 'Limitations',
-          // §5.5, p. 19; the AUC caution also §3.4, p. 8 and §5.1, p. 16.
+          kind: 'gaps',
+          label: 'What’s missing → what comes next',
+          // §5.4–5.5, p. 19; conclusion, p. 20.
           items: [
-            'One school and **two programmes**: results may not carry over.',
-            'Enrolment data miss motivation, well-being, family and money.',
-            'A Random Forest is hard to explain, and the two methods disagreed.',
+            { gap: 'One institution, two programmes', next: 'Test across other universities.' },
+            { gap: 'No motivation, well-being or financial data', next: 'Include behavioural and psychological data.' },
+            { gap: 'Prediction does not establish causes', next: 'Compare models and study students over time.' },
           ],
-          source: { label: '§5.5', page: 19 },
+          note: 'Use predictions to offer support, not to label students.',
         },
-        {
-          kind: 'points',
-          role: 'future',
-          label: 'Future work',
-          // §5.5, p. 19.
-          items: [
-            'Test the models on data from **other universities**.',
-            'Add behavioural and psychological details, like motivation.',
-            'Try other tree ensembles, such as XGBoost or CatBoost.',
-          ],
-          source: { label: '§5.5', page: 19 },
-        },
+      ],
+      sources: [
+        { label: '§5.4–5.5', page: 19 },
+        { label: 'Conclusion', page: 20 },
       ],
     },
   ],

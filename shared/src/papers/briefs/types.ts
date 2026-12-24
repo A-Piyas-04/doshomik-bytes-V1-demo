@@ -24,6 +24,8 @@ export const BRIEF_SECTION_ORDER: readonly BriefSectionKey[] = PAPER_BRIEF_SECTI
 export interface BriefSource {
   label: string;
   page: number | null;
+  /** The last page, when the source runs over several: "pp. 7–8". The link opens the first. */
+  toPage?: number;
 }
 
 /** A labelled passage of two or three short sentences: the Problem, the Contribution. */
@@ -68,7 +70,8 @@ export interface BriefBarsBlock {
   /** The conditions the numbers hold under, small, under the bars. */
   note?: string;
   items: { label: string; value: number; plusMinus?: number; emphasis?: boolean }[];
-  source: BriefSource;
+  /** Left out when the section lists its sources at its foot. */
+  source?: BriefSource;
 }
 
 /**
@@ -111,12 +114,140 @@ export interface BriefPointsBlock {
   source?: BriefSource;
 }
 
-export type BriefBlock = BriefTextBlock | BriefQuestionsBlock | BriefFlowBlock | BriefFactsBlock | BriefBarsBlock | BriefCompareBlock | BriefFindingsBlock | BriefPointsBlock;
+/** The section's point in one large line: the paper's problem as a question. */
+export interface BriefLeadBlock {
+  kind: 'lead';
+  text: string;
+}
+
+/** One big count with what it counts beside it, then where it comes from: a dataset's size and source. */
+export interface BriefStatBlock {
+  kind: 'stat';
+  value: string;
+  title: string;
+  text: string;
+  source: { title: string; text: string };
+}
+
+/** A whole split in two, drawn as one bar: counts, with each one's share worked out from them. The first part is ink. */
+export interface BriefSplitBlock {
+  kind: 'split';
+  label: string;
+  items: [{ label: string; value: number }, { label: string; value: number }];
+}
+
+/** Short lines that each open with a bold term: "Evaluation: accuracy, AUC, F1". */
+export interface BriefNotesBlock {
+  kind: 'notes';
+  label?: string;
+  items: BriefNote[];
+  /** `accent` for something the reader can act on (how to get the data). */
+  tone?: 'accent';
+}
+
+export interface BriefNote {
+  term: string;
+  text: string;
+}
+
+/** An approach that forks: one input, two methods side by side, joined by a drawn connector. */
+export interface BriefForkBlock {
+  kind: 'fork';
+  label: string;
+  input: string;
+  branches: [BriefBranch, BriefBranch];
+  notes?: BriefNote[];
+}
+
+export interface BriefBranch {
+  title: string;
+  method: string;
+  text: string;
+}
+
+/** How the models were tested: what was compared, then the cross-validation folds as a row of blocks. */
+export interface BriefTestingBlock {
+  kind: 'testing';
+  label: string;
+  title: string;
+  text: string;
+  folds: { title: string; count: number; caption: string; text: string };
+  notes?: BriefNote[];
+}
+
+/** One closing line on a chart: a bold figure, what it is against, and its conditions. */
+export interface BriefGainBlock {
+  kind: 'gain';
+  value: string;
+  text: string;
+  note?: string;
+}
+
+/** The top few of a ranking, in large lines, best first. */
+export interface BriefTopBlock {
+  kind: 'top';
+  label: string;
+  items: string[];
+  note?: string;
+}
+
+/**
+ * A figure of the paper's own, shown unchanged, with the number it explains. Only where the licence
+ * allows it, and `credit` must name the authors and the licence. `image` names a file bundled with
+ * the app (brief/figures.ts).
+ */
+export interface BriefFigureBlock {
+  kind: 'figure';
+  label: string;
+  value: string;
+  text: string;
+  image: string;
+  /** What the figure shows, for screen readers. */
+  alt: string;
+  caption: string;
+  note?: string;
+  credit: string;
+}
+
+/** What the paper lacks, each with the step that would fill it. */
+export interface BriefGapsBlock {
+  kind: 'gaps';
+  label: string;
+  items: { gap: string; next: string }[];
+  note?: string;
+}
+
+export type BriefBlock =
+  | BriefTextBlock
+  | BriefQuestionsBlock
+  | BriefFlowBlock
+  | BriefFactsBlock
+  | BriefBarsBlock
+  | BriefCompareBlock
+  | BriefFindingsBlock
+  | BriefPointsBlock
+  | BriefLeadBlock
+  | BriefStatBlock
+  | BriefSplitBlock
+  | BriefNotesBlock
+  | BriefForkBlock
+  | BriefTestingBlock
+  | BriefGainBlock
+  | BriefTopBlock
+  | BriefFigureBlock
+  | BriefGapsBlock;
+
+/** What one card shows: its blocks, divided by hairlines, and its sources in one line at the foot. */
+export interface BriefCard {
+  blocks: BriefBlock[];
+  sources?: BriefSource[];
+}
 
 /** A section: its title comes from the app (no number, no subtitle), its blocks from here. */
-export interface BriefSection {
+export interface BriefSection extends BriefCard {
   key: BriefSectionKey;
-  blocks: BriefBlock[];
+  /** A second card of the same section, titled "Key Results · Risk factors". Not a sixth section. */
+  more?: BriefCard & { title: string };
 }
 
 /**

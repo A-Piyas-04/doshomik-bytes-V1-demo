@@ -108,10 +108,12 @@ export const PAPER_SUMMARY_SECTIONS = [
 ] as const;
 export const PAPER_SUMMARY_SECTION_KEYS = PAPER_SUMMARY_SECTIONS.map((section) => section.key) as [PaperSummarySection, ...PaperSummarySection[]];
 /**
- * The five sections of a paper's brief, in order (`@doshomik/shared/papers` briefs). Also the
+ * The five sections of a paper's brief, in reading order: Problem, Dataset (`data`), Experiments
+ * (`method`), Results, Limitations. This list alone sets the order on the page, in the reading
+ * progress and in the video viewer. A key names its content, never its place (`@doshomik/shared/papers` briefs). Also the
  * sections a Breakdown video can belong to (migration 017's paper_section_videos.section check).
  */
-export const PAPER_BRIEF_SECTIONS = ['problem', 'method', 'data', 'results', 'limits'] as const;
+export const PAPER_BRIEF_SECTIONS = ['problem', 'data', 'method', 'results', 'limits'] as const;
 /** The longest paragraph or item of a section (the database allows 5,000). */
 export const PAPER_SUMMARY_ENTRY_MAX_LENGTH = 3000;
 /** Why a figure from a paper may be shown. 'demo_only' figures are never served in production. */

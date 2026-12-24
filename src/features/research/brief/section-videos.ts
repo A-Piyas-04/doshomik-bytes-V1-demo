@@ -6,8 +6,8 @@ import type { Lang } from '@/lib/prefs';
 /** Each section's title, shared by the Summary's cards, the reading progress and the video viewer. */
 export const SECTION_TITLE: Record<BriefSectionKey, MessageKey> = {
   problem: 'brief.problem',
-  method: 'brief.method',
   data: 'brief.data',
+  method: 'brief.method',
   results: 'brief.results',
   limits: 'brief.limits',
 };

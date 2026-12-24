@@ -39,7 +39,7 @@ export function slabEntering(order: number) {
 }
 
 /**
- * A brief card: the heading band (centred display title, no number, no subtitle) over the face,
+ * A brief card: the heading band (display title, no number, no subtitle) over the face,
  * then the content. In the dark theme the face is solid white and everything inside is drawn in
  * the light palette, so text stays ink on white; only the rim, ledge and back layer are dark-theme
  * yellows. `action` sits at the band's right end (a section's
@@ -53,9 +53,12 @@ export function Slab({
   order = 0,
   bodyStyle,
   depth = 'deep',
+  align = 'center',
 }: {
   title: string;
-  /** A 44 dp control at the band's right end. The title stays centred and keeps clear of it. */
+  /** Where the title sits on the band. The summary's sections start at the left, like their text. */
+  align?: 'center' | 'left';
+  /** A 44 dp control at the band's right end. The title keeps clear of it. */
   action?: ReactNode;
   children: ReactNode;
   order?: number;
@@ -68,8 +71,8 @@ export function Slab({
   const inside = scheme === 'dark' ? briefInsideDark : colors;
   const content = (
     <>
-      <View style={[styles.band, thin ? styles.bandThin : null, action ? styles.bandAction : null, { backgroundColor: inside.briefBand, borderBottomColor: inside.briefRim }]}>
-        <SlabTitle>{title}</SlabTitle>
+      <View style={[styles.band, thin ? styles.bandThin : null, action ? styles.bandAction : null, align === 'left' ? styles.bandLeft : null, { backgroundColor: inside.briefBand, borderBottomColor: inside.briefRim }]}>
+        <SlabTitle align={align}>{title}</SlabTitle>
         {action ? <View style={styles.action}>{action}</View> : null}
       </View>
       <View style={[styles.body, bodyStyle]}>{children}</View>
@@ -97,21 +100,22 @@ export function Slab({
 }
 
 /**
- * A section title: the display face (Unbounded; Galada for Bangla), centred, ink on the yellow
+ * A section title: the display face (Unbounded; Galada for Bangla), ink on the yellow
  * band in both themes, with a hard emboss under the letters so the title itself stands up off the
  * band. Size and face do the work, not caps or colour.
  */
-export function SlabTitle({ children }: { children: string }) {
+export function SlabTitle({ children, align = 'center' }: { children: string; align?: 'center' | 'left' }) {
   const colors = useColors();
   const bengali = hasBengali(children);
   return (
     <AppText
       variant="title"
       tone="onPractice"
-      align="center"
+      align={align}
       accessibilityRole="header"
       style={[
         bengali ? styles.titleBn : styles.title,
+        !bengali && align === 'left' ? styles.titleLeft : null,
         { fontFamily: displayFamily(bengali ? 'bengali' : 'latin'), textShadowColor: colors.briefEmboss },
       ]}
     >
@@ -157,6 +161,32 @@ export function PartLabel({ children }: { children: string }) {
   );
 }
 
+/** A label over part of a section ("Student outcomes", "Testing procedure"): quiet, in sentence case. */
+export function SubLabel({ children }: { children: string }) {
+  return (
+    <AppText variant="label" weight="bold" tone="textSecondary" accessibilityRole="header">
+      {children}
+    </AppText>
+  );
+}
+
+/** The hairline between two parts of a card. */
+export function Rule() {
+  const colors = useColors();
+  return <View style={[styles.rule, { backgroundColor: colors.briefDeep }]} />;
+}
+
+/** A card's sources in one line at its foot, each a link to its page. */
+export function Sources({ sources, pdfUrl }: { sources: BriefSource[]; pdfUrl: string | null }) {
+  return (
+    <View style={styles.sources}>
+      {sources.map((source) => (
+        <SourceChip key={source.label} source={source} pdfUrl={pdfUrl} />
+      ))}
+    </View>
+  );
+}
+
 /**
  * Where a redrawn chart comes from, as a small link to that page of the paper's PDF: "Fig. 2 · p. 3 ↗".
  * It sits in the corner of its figure, so it never adds a line of its own.
@@ -164,7 +194,11 @@ export function PartLabel({ children }: { children: string }) {
 export function SourceChip({ source, pdfUrl }: { source: BriefSource; pdfUrl: string | null }) {
   const t = useT();
   const colors = useColors();
-  const label = source.page ? t('brief.source', { label: source.label, page: source.page }) : source.label;
+  const label = !source.page
+    ? source.label
+    : source.toPage
+      ? t('brief.sourcePages', { label: source.label, page: source.page, to: source.toPage })
+      : t('brief.source', { label: source.label, page: source.page });
   if (!pdfUrl) {
     return (
       <AppText variant="caption" tone="textSecondary" style={styles.sourceText}>
@@ -190,15 +224,6 @@ export function SourceChip({ source, pdfUrl }: { source: BriefSource; pdfUrl: st
   );
 }
 
-/**
- * A sunken panel inside a card for a figure: the lightest yellow, its thick edge on top in the
- * deeper yellow, so it reads as pressed into the face. Only figures go in it, never prose.
- */
-export function Well({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const colors = useColors();
-  return <View style={[styles.well, { backgroundColor: colors.briefWell, borderColor: colors.briefDeep, borderTopColor: colors.briefBack }, style]}>{children}</View>;
-}
-
 const styles = StyleSheet.create({
   wrap: { paddingRight: BACK, paddingBottom: BACK },
   back: { position: 'absolute', top: BACK, left: BACK, right: 0, bottom: 0, borderRadius: radius.md, borderWidth: RIM },
@@ -218,14 +243,17 @@ const styles = StyleSheet.create({
   },
   // Room for the action on both sides, so the title is still centred on the card.
   bandAction: { paddingHorizontal: minTouch - space.xs },
+  bandLeft: { justifyContent: 'flex-start', paddingLeft: space.lg },
   action: { position: 'absolute', right: 0, top: 0, bottom: 0, justifyContent: 'center' },
   // The thin slab's band: a thinner rule and a little less height, so the video gets the room.
   bandThin: { paddingTop: space.md, paddingBottom: space.md, borderBottomWidth: THIN_RIM },
   title: { fontSize: 17, lineHeight: 24, letterSpacing: 0.5, flexShrink: 1, textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 0 },
+  titleLeft: { fontSize: 16, lineHeight: 22, letterSpacing: 0.2 },
   titleBn: { fontSize: 24, lineHeight: 34, flexShrink: 1, textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 0 },
   body: { paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.lg + 2, gap: space.lg },
   label: { fontSize: 12, lineHeight: 16, letterSpacing: 1 },
   source: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 20 },
   sourceText: { fontSize: 11, lineHeight: 14 },
-  well: { borderRadius: radius.sm, borderWidth: 1.5, borderTopWidth: 3, padding: space.md, gap: space.md },
+  rule: { height: 1.5 },
+  sources: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.md, rowGap: space.xs },
 });
