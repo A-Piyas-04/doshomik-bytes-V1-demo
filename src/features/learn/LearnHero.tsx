@@ -16,7 +16,8 @@ import { block } from '@/ui/Raised';
 // The top of the Learn tab (5 Dec 2026, from the owner's design): two tiles side by side. The ink
 // one picks up the course you're in; the yellow one opens Practice, which used to be a tab of
 // Learn. The owner's design brings in the glyph square and the round arrow button, both kept to
-// these two tiles (docs/frontend-implementation-notes.md §15).
+// these two tiles (docs/frontend-implementation-notes.md §15). Compact since 24 Dec 2026, so the
+// courses start higher on the screen (§49).
 
 /**
  * The course to pick up: the one you're in (started, not finished), else the first of ours you
@@ -49,7 +50,7 @@ export function LearnHero() {
 
 /**
  * Continue learning: a play glyph and the eyebrow in light teal, the course title in white-on-ink
- * bold sans, then a yellow bar and "40% complete". A tap opens the next lesson (the course, until
+ * bold sans (two lines at most), then a yellow bar with "40% complete" beside it. A tap opens the next lesson (the course, until
  * its lessons have loaded). A course not started yet says "Start with" and counts its lessons.
  */
 function ContinueTile({ course, fresh }: { course: Course; fresh: boolean }) {
@@ -71,17 +72,17 @@ function ContinueTile({ course, fresh }: { course: Course; fresh: boolean }) {
       label={`${eyebrow}: ${course.title}. ${foot}`}
     >
       <View style={styles.eyebrow}>
-        <Play size={14} weight="fill" color={colors.bannerAccent} />
-        <AppText variant="label" weight="semibold" numberOfLines={1} style={[styles.shrink, { color: colors.bannerAccent }]}>
+        <Play size={12} weight="fill" color={colors.bannerAccent} />
+        <AppText variant="caption" weight="semibold" numberOfLines={1} style={[styles.shrink, { color: colors.bannerAccent }]}>
           {eyebrow}
         </AppText>
       </View>
-      <AppText variant="title" numberOfLines={3} style={[styles.grow, ink]}>
+      <AppText variant="bodyStrong" numberOfLines={2} style={[styles.grow, ink]}>
         {course.title}
       </AppText>
       <View style={styles.foot}>
-        {fresh ? null : <ProgressBar value={share} color={colors.practice} track={colors.bannerTrack} />}
-        <AppText variant="caption" weight="semibold" style={ink}>
+        {fresh ? null : <ProgressBar value={share} color={colors.practice} track={colors.bannerTrack} style={styles.bar} />}
+        <AppText variant="caption" weight="semibold" numberOfLines={1} style={ink}>
           {foot}
         </AppText>
       </View>
@@ -91,7 +92,7 @@ function ContinueTile({ course, fresh }: { course: Course; fresh: boolean }) {
 
 /**
  * Practice: the target in a deeper-yellow square and the round ink arrow on the top line, then
- * "Practice" and what is in it. Opens the Practice page.
+ * "Practice" and what is in it at the foot. Opens the Practice page.
  */
 function PracticeTile() {
   const t = useT();
@@ -101,18 +102,18 @@ function PracticeTile() {
     <TileShell tone="practice" onPress={go.practice} label={`${t('practice.title')}. ${t('learn.practiceTileHint')}`}>
       <View style={styles.top}>
         <View style={[styles.glyph, { backgroundColor: colors.practiceDeep }]}>
-          <Target size={22} weight="bold" color={colors.onPractice} />
+          <Target size={18} weight="bold" color={colors.onPractice} />
         </View>
         <View style={[styles.go, { backgroundColor: colors.onPractice }]}>
-          <ArrowRight size={18} weight="bold" color={colors.practice} />
+          <ArrowRight size={14} weight="bold" color={colors.practice} />
         </View>
       </View>
       <View style={styles.grow} />
-      <View style={styles.practiceText}>
-        <AppText variant="headline" style={ink}>
+      <View>
+        <AppText variant="title" style={ink}>
           {t('practice.title')}
         </AppText>
-        <AppText variant="label" weight="medium" style={ink}>
+        <AppText variant="caption" weight="medium" numberOfLines={2} style={ink}>
           {t('learn.practiceTileHint')}
         </AppText>
       </View>
@@ -151,17 +152,17 @@ function TileShell({ tone, onPress, label, children }: { tone: 'banner' | 'pract
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: space.md, paddingHorizontal: layout.screenPadding, paddingTop: space.sm, paddingBottom: space.lg },
+  row: { flexDirection: 'row', gap: space.md, paddingHorizontal: layout.screenPadding, paddingTop: space.xs, paddingBottom: space.xs },
   // Each tile takes an equal share of the row: half beside the other, the whole row alone.
   half: { flex: 1, flexBasis: 0 },
-  tile: { flex: 1, minHeight: 172, borderRadius: radius.lg, padding: space.lg, gap: space.sm },
+  tile: { flex: 1, minHeight: 92, borderRadius: radius.lg, paddingHorizontal: space.sm + space.xxs, paddingVertical: space.sm, gap: space.xs },
   shrink: { flexShrink: 1 },
   grow: { flexGrow: 1 },
   eyebrow: { flexDirection: 'row', alignItems: 'center', gap: space.xs + space.xxs },
-  foot: { gap: space.sm },
-  top: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
-  glyph: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  foot: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  bar: { flex: 1 },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  glyph: { width: 32, height: 32, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   // The owner's round button: a circle only here, the one way into Practice.
-  go: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  practiceText: { gap: space.xxs },
+  go: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
 });

@@ -13,7 +13,7 @@ import { ScreenHeader } from '@/ui/ScreenHeader';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { EmptyState } from '@/ui/States';
 import { PaperRow } from './PaperRow';
-import { CardGap } from './ResearchHome';
+import { CardGap } from './CardGap';
 
 /**
  * My research: the papers I saved. (The reading stats and the Read list went with the reading

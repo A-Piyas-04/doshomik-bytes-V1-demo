@@ -1,4 +1,4 @@
-import { BRIEF_SECTION_ORDER, type BriefCard, type BriefSection, type BriefSectionKey, type PaperBrief } from '@doshomik/shared/papers';
+import { BRIEF_SECTION_ORDER, type BriefSection, type BriefSectionKey, type PaperBrief } from '@doshomik/shared/papers';
 import { Fragment } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useT } from '@/i18n';
@@ -17,38 +17,23 @@ export const SUMMARY_GAP = space.lg;
 /**
  * One of the five sections: a yellow slab whose band carries only the section's name (no number,
  * no subtitle; owner, 13 Dec 2026), then its blocks, all open: nothing to tap to read. When the
- * section has a video, a small play button at the band's right end opens it. A section with a lot to
- * show has a second card under the first ("Key Results · Risk factors"), without a video of its own.
+ * section has a video, a small play button at the band's right end opens it. The
+ * blocks sit straight on the card's face with a hairline between them (no boxes inside the box),
+ * then the sources and any figure credit.
  */
 export function BriefSectionView({ section, order, pdfUrl, onWatch }: { section: BriefSection; order: number; pdfUrl: string | null; onWatch?: () => void }) {
   const t = useT();
   const title = t(SECTION_TITLE[section.key]);
   return (
-    <View style={styles.section}>
-      <Slab title={title} align="left" order={order} action={onWatch ? <WatchButton label={t('brief.watchSection', { title })} onPress={onWatch} /> : undefined}>
-        <CardBody card={section} pdfUrl={pdfUrl} />
-      </Slab>
-      {section.more ? (
-        <Slab title={`${title} · ${section.more.title}`} align="left" order={order}>
-          <CardBody card={section.more} pdfUrl={pdfUrl} />
-        </Slab>
-      ) : null}
-    </View>
-  );
-}
-
-/** The blocks straight on the card's face with a hairline between them (no boxes inside the box), then the sources. */
-function CardBody({ card, pdfUrl }: { card: BriefCard; pdfUrl: string | null }) {
-  return (
-    <>
-      {card.blocks.map((block, index) => (
+    <Slab title={title} align="left" order={order} action={onWatch ? <WatchButton label={t('brief.watchSection', { title })} onPress={onWatch} /> : undefined}>
+      {section.blocks.map((block, index) => (
         <Fragment key={`${block.kind}-${index}`}>
           {index > 0 ? <Rule /> : null}
           <BlockView block={block} pdfUrl={pdfUrl} />
         </Fragment>
       ))}
-      {card.sources ? <Sources sources={card.sources} pdfUrl={pdfUrl} /> : null}
-    </>
+      {section.sources ? <Sources sources={section.sources} credit={section.credit} pdfUrl={pdfUrl} /> : null}
+    </Slab>
   );
 }
 
@@ -92,7 +77,6 @@ export function BriefSummary({ brief, pdfUrl, videos, onWatch, onHeight }: Brief
 
 const styles = StyleSheet.create({
   list: { gap: SUMMARY_GAP, maxWidth: layout.maxTextWidth, width: '100%', alignSelf: 'center' },
-  section: { gap: SUMMARY_GAP },
   watch: { width: minTouch, height: minTouch, alignItems: 'center', justifyContent: 'center' },
   watchFace: { width: 28, height: 28, borderRadius: radius.xs + 2, alignItems: 'center', justifyContent: 'center' },
 });

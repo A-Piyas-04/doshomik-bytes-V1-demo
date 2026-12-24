@@ -1,5 +1,5 @@
 import { usePageScheme, useTheme } from './theme';
-import { areaColor, LEVEL_DOTS, PAPER_TILE, personColor, TONE_BLOCKS, type AreaColor, type ColorBlock, type LevelName, type ToneName } from './areaColors';
+import { areaColor, LEVEL_DOTS, PAPER_TILE, personColor, roadmapPaint, TONE_BLOCKS, type AreaColor, type ColorBlock, type LevelName, type RoadmapPaint, type ToneName } from './areaColors';
 
 export type { AreaColor, ColorBlock, LevelName, ToneName } from './areaColors';
 
@@ -27,6 +27,11 @@ export function useAreaPalette(): (slug: string | null | undefined) => AreaColor
  */
 export function useAreaBlock(slug: string | null | undefined): ColorBlock {
   return areaColor(slug, usePageScheme()).block;
+}
+
+/** The colours of a field's roadmap, in the app's theme. */
+export function useRoadmapPaint(slug: string | null | undefined): RoadmapPaint {
+  return roadmapPaint(slug, usePageScheme());
 }
 
 /** A block that is not an area's: Practice's yellow (an exam's card) or XP's amber. */

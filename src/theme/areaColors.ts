@@ -179,6 +179,41 @@ export const LAYER_CARD = {
   radius: 12,
 } as const;
 
+// ---------- A field's roadmap (Research's Roadmaps) ----------
+
+/**
+ * A roadmap's colours, all from its area. Light (owner's references, 24 Dec 2026): a pale head on an
+ * ink rim with the area's block colour behind it. Dark: the solid block, as every other card's head.
+ */
+export interface RoadmapPaint {
+  /** The head's fill, the layer behind it (and behind the next paper), and their rim. */
+  face: string;
+  back: string;
+  rim: string;
+  /** The words on the head. */
+  text: string;
+  soft: string;
+  /** The head's progress bar. */
+  fill: string;
+  track: string;
+  /** Rail markers and the next paper's outline, and the check or number on a marker. */
+  mark: string;
+  onMark: string;
+  /** "Next paper", on a card. */
+  label: string;
+  /** The selected topic chip. */
+  chip: string;
+  onChip: string;
+}
+
+export function roadmapPaint(slug: string | null | undefined, scheme: SchemeName): RoadmapPaint {
+  const { solid, on, tint, ink, block } = areaColor(slug, scheme);
+  const words = { text: block.text, soft: block.soft, label: ink };
+  return scheme === 'light'
+    ? { ...words, face: tint, back: block.face, rim: block.text, fill: block.edge, track: '#FFFFFF', mark: block.edge, onMark: '#FFFFFF', chip: tint, onChip: ink }
+    : { ...words, face: block.face, back: block.back, rim: block.edge, fill: block.back, track: LAYER_CARD.body.dark, mark: solid, onMark: on, chip: solid, onChip: on };
+}
+
 // ---------- Lookups ----------
 
 function hash(text: string): number {

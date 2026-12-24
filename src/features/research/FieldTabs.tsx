@@ -1,115 +1,115 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { ScrollView, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import type { Field } from '@/api/types';
 import { useLang } from '@/i18n';
 import { tick } from '@/lib/haptics';
-import { useAreaPalette } from '@/theme/area';
+import { useRoadmapPaint } from '@/theme/area';
 import { useColors } from '@/theme/theme';
-import { layout, motion, space } from '@/theme/tokens';
+import { layout, motion, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { Bone, Pulse } from '@/ui/Skeleton';
 import { Tap } from '@/ui/Tap';
-import { areaIcon, shortFieldName } from '../fields';
-
-interface Frame {
-  x: number;
-  width: number;
-}
-
-const EASE = Easing.out(Easing.cubic);
+import { AreaGlyph, shortFieldName } from '../fields';
 
 /**
- * The roadmap's field switcher (demo, 21 Dec 2026: replaces the 3D hologram ring). One row of
- * text tabs, each the field's glyph and short name, that scrolls sideways when it does not fit.
- * The selected tab is bold in the text colour with its glyph filled in the field's colour; a 2 dp
- * underline in that colour slides to it, and the row scrolls to keep it in view. The rest are
- * quiet. Each label keeps the width of its bold form, so switching never nudges its neighbours.
+ * The roadmap's topic switcher (24 Dec 2026: replaces the 3D hologram ring). One compact row of
+ * outlined chips that stays above the scrolling roadmap, each the field's glyph and short name. The
+ * selected one is filled and outlined in the field's colour, and the row scrolls to keep it in the
+ * middle. Each label keeps the width of its bold form, so switching never nudges its neighbours.
  */
-export function FieldTabs({ fields, value, onChange, style }: { fields: Field[]; value: string; onChange: (slug: string) => void; style?: StyleProp<ViewStyle> }) {
+export function FieldTabs({ fields, value, onChange }: { fields: Field[]; value: string; onChange: (slug: string) => void }) {
   const colors = useColors();
-  const lang = useLang();
-  const palette = useAreaPalette();
   const reduced = useReducedMotion();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const [frames, setFrames] = useState<Record<string, Frame>>({});
+  const [frames, setFrames] = useState<Record<string, { x: number; width: number }>>({});
   const [rowWidth, setRowWidth] = useState(0);
-  const x = useSharedValue(0);
-  const width = useSharedValue(0);
   const placed = useRef(false);
 
   const frame = frames[value];
   useEffect(() => {
-    if (!frame) return;
-    const left = frame.x + space.md;
-    const span = Math.max(0, frame.width - space.md * 2);
+    if (!frame || !rowWidth) return;
     // The first placement jumps; every change after it slides.
-    const animate = placed.current && !reduced;
-    if (animate) {
-      x.set(withTiming(left, { duration: motion.screen, easing: EASE }));
-      width.set(withTiming(span, { duration: motion.screen, easing: EASE }));
-    } else {
-      x.set(left);
-      width.set(span);
-    }
+    scrollRef.current?.scrollTo({ x: Math.max(0, frame.x + frame.width / 2 - rowWidth / 2), animated: placed.current && !reduced });
     placed.current = true;
-    // Keep the selected tab in the middle of the row when the row scrolls.
-    if (rowWidth) scrollRef.current?.scrollTo({ x: Math.max(0, frame.x + frame.width / 2 - rowWidth / 2), animated: animate });
-  }, [frame, rowWidth, reduced, x, width]);
+  }, [frame, rowWidth, reduced]);
 
-  const underline = useAnimatedStyle(() => ({ width: width.get(), transform: [{ translateX: x.get() }] }));
-
-  const onTabLayout = (slug: string) => (e: LayoutChangeEvent) => {
-    const { x: tabX, width: tabWidth } = e.nativeEvent.layout;
-    setFrames((all) => (all[slug]?.x === tabX && all[slug]?.width === tabWidth ? all : { ...all, [slug]: { x: tabX, width: tabWidth } }));
-  };
-
-  const pick = (slug: string) => {
-    if (slug === value) return;
-    tick();
-    onChange(slug);
+  const onChipLayout = (slug: string) => (e: LayoutChangeEvent) => {
+    const { x, width } = e.nativeEvent.layout;
+    setFrames((all) => (all[slug]?.x === x && all[slug]?.width === width ? all : { ...all, [slug]: { x, width } }));
   };
 
   return (
-    <View style={[styles.bar, { borderBottomColor: colors.divider }, style]} onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)}>
+    <View style={[styles.bar, { borderBottomColor: colors.border }]} onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)}>
       <ScrollView ref={scrollRef} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} accessibilityRole="tablist">
-        {fields.map((field) => {
-          const selected = field.slug === value;
-          const area = palette(field.slug);
-          const Glyph = areaIcon(field.slug);
-          const label = shortFieldName(field, lang);
-          return (
-            <Tap
-              key={field.slug}
-              accessibilityRole="tab"
-              accessibilityState={{ selected }}
-              accessibilityLabel={label}
-              onPress={() => pick(field.slug)}
-              onLayout={onTabLayout(field.slug)}
-              style={styles.tab}
-            >
-              <Glyph size={16} weight={selected ? 'fill' : 'bold'} color={selected ? area.solid : colors.textTertiary} />
-              <View>
-                <AppText variant="label" weight="bold" numberOfLines={1} style={styles.reserve} importantForAccessibility="no" accessibilityElementsHidden>
-                  {label}
-                </AppText>
-                <AppText variant="label" weight={selected ? 'bold' : 'medium'} tone={selected ? 'text' : 'textTertiary'} numberOfLines={1} style={styles.label}>
-                  {label}
-                </AppText>
-              </View>
-            </Tap>
-          );
-        })}
-        {frame ? <Animated.View pointerEvents="none" style={[styles.underline, { backgroundColor: palette(value).solid }, underline]} /> : null}
+        {fields.map((field) => (
+          <FieldTab
+            key={field.slug}
+            field={field}
+            selected={field.slug === value}
+            onLayout={onChipLayout(field.slug)}
+            onPress={() => {
+              if (field.slug === value) return;
+              tick();
+              onChange(field.slug);
+            }}
+          />
+        ))}
       </ScrollView>
     </View>
   );
 }
 
+function FieldTab({ field, selected, onPress, onLayout }: { field: Field; selected: boolean; onPress: () => void; onLayout: (e: LayoutChangeEvent) => void }) {
+  const colors = useColors();
+  const lang = useLang();
+  const paint = useRoadmapPaint(field.slug);
+  const reduced = useReducedMotion();
+  const label = shortFieldName(field, lang);
+  const ink = selected ? paint.onChip : colors.textSecondary;
+  return (
+    <Tap accessibilityRole="tab" accessibilityState={{ selected }} accessibilityLabel={label} hitSlop={{ top: 6, bottom: 6 }} onPress={onPress} onLayout={onLayout}>
+      <Animated.View
+        style={[
+          styles.chip,
+          {
+            backgroundColor: selected ? paint.chip : colors.surface,
+            borderColor: selected ? paint.mark : colors.border,
+            transitionProperty: ['backgroundColor', 'borderColor'],
+            transitionDuration: reduced ? 0 : motion.state,
+          },
+        ]}
+      >
+        <AreaGlyph slug={field.slug} size={16} weight="bold" color={ink} />
+        <View>
+          <AppText variant="label" weight="bold" numberOfLines={1} style={styles.reserve} importantForAccessibility="no" accessibilityElementsHidden>
+            {label}
+          </AppText>
+          <AppText variant="label" weight={selected ? 'bold' : 'medium'} numberOfLines={1} align="center" style={[styles.label, { color: ink }]}>
+            {label}
+          </AppText>
+        </View>
+      </Animated.View>
+    </Tap>
+  );
+}
+
+/** Loading: the row's shape. */
+export function FieldTabsSkeleton() {
+  const colors = useColors();
+  return (
+    <Pulse style={[styles.bar, styles.row, { borderBottomColor: colors.border }]}>
+      {[96, 118, 78, 118].map((width, i) => (
+        <Bone key={i} width={width} height={34} />
+      ))}
+    </Pulse>
+  );
+}
+
 const styles = StyleSheet.create({
-  bar: { borderBottomWidth: StyleSheet.hairlineWidth },
-  row: { paddingHorizontal: layout.screenPadding - space.md },
-  tab: { height: 46, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space.md },
+  bar: { borderBottomWidth: 1, overflow: 'hidden' },
+  row: { flexDirection: 'row', gap: space.sm, paddingHorizontal: layout.screenPadding, paddingVertical: space.sm },
+  chip: { height: 34, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space.sm + 2, borderRadius: radius.sm, borderWidth: 1.5 },
   reserve: { opacity: 0 },
   label: { position: 'absolute', left: 0, right: 0 },
-  underline: { position: 'absolute', left: 0, bottom: 0, height: 2, borderRadius: 1 },
 });

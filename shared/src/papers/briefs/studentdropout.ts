@@ -121,10 +121,11 @@ export const studentdropoutBrief: PaperBrief = {
     },
     {
       key: 'results',
+      // One card, three questions (the owner's reference of 24 Dec 2026).
       blocks: [
         {
           kind: 'bars',
-          title: 'Reported model accuracy',
+          title: 'Which model predicted best?',
           max: 100,
           // §4, p. 9 (gradient boosting 0.733, neural network 0.691) and p. 10 (Random Forest 0.886,
           // logistic regression 0.618); Random Forest also in Table 3, p. 11.
@@ -134,43 +135,37 @@ export const studentdropoutBrief: PaperBrief = {
             { label: 'Neural network', value: 69.1 },
             { label: 'Logistic regression', value: 61.8 },
           ],
+          // 88.6 − 73.3. AUC: Table 3, p. 11; it is not a percentage.
+          gain: { value: '15.3 percentage points', text: 'better than the next-best model.', note: 'Reported accuracy · AUC 0.961 · Internal testing' },
         },
-        // 88.6 − 73.3. AUC: Table 3, p. 11; it is not a percentage.
-        { kind: 'gain', value: '+15.3 percentage points', text: 'vs next-best model', note: 'AUC 0.961 · Internal validation only' },
+        {
+          kind: 'top',
+          title: 'What helped the model predict dropout?',
+          text: 'The model relied most on two student details:',
+          // §4.2, p. 13; Fig. 1.
+          items: ['Where they lived', 'The school programme they completed before university'],
+          note: 'They helped distinguish students who left from those who stayed, but were not proven causes.',
+        },
+        {
+          kind: 'figure',
+          title: 'Who tended to drop out earlier?',
+          // Citizenship HR = 2.41, international against domestic; age HR = 0.95; gender HR = 1.30. §4.3, p. 13.
+          value: '2.41×',
+          text: 'Estimated dropout rate of **international students** relative to domestic students at a given time.',
+          heading: 'How retention changed over time',
+          image: 'studentdropout-survival-citizenship',
+          alt: 'Kaplan–Meier survival curves by citizenship over ten observation years. The curve for foreign students falls faster than the one for domestic students throughout.',
+          caption: 'The red line falls faster: fewer international students remained enrolled over time.',
+          note: 'Younger students and male students also tended to leave earlier.',
+        },
       ],
       sources: [
-        { label: '§4', page: 9, toPage: 10 },
+        { label: '§4–4.3', page: 9, toPage: 16 },
         { label: 'Table 3', page: 11 },
+        { label: 'Fig. 1', page: 13 },
+        { label: 'Fig. 5', page: 15 },
       ],
-      more: {
-        title: 'Risk factors',
-        blocks: [
-          {
-            kind: 'top',
-            label: 'WHO? · Strongest predictors',
-            // §4.2, p. 13; Fig. 1.
-            items: ['Place of residence', 'Prior secondary-school programme'],
-            note: 'Associated with dropout, not proven causes.',
-          },
-          {
-            kind: 'figure',
-            label: 'WHEN? · Timing of dropout',
-            // Citizenship HR = 2.41, international against domestic; age HR = 0.95; gender HR = 1.30. §4.3, p. 13.
-            value: '2.41×',
-            text: 'Estimated dropout hazard for international vs domestic students.',
-            image: 'studentdropout-survival-citizenship',
-            alt: 'Kaplan–Meier survival curves by citizenship over ten observation years. The curve for foreign students falls faster than the one for domestic students throughout.',
-            caption: 'A steeper decline means fewer students remain enrolled over time.',
-            note: 'Younger age and male gender also related to timing.',
-            credit: 'Figure: Dermol & Skrbinjek, 2026; CC BY-NC-ND 4.0, unchanged.',
-          },
-        ],
-        sources: [
-          { label: 'Fig. 1', page: 13 },
-          { label: '§4.3', page: 13 },
-          { label: 'Fig. 5', page: 15 },
-        ],
-      },
+      credit: 'Original Fig. 5: Dermol & Skrbinjek (2026), CC BY-NC-ND 4.0, unmodified.',
     },
     {
       key: 'limits',

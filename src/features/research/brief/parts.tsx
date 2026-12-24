@@ -176,13 +176,18 @@ export function Rule() {
   return <View style={[styles.rule, { backgroundColor: colors.briefDeep }]} />;
 }
 
-/** A card's sources in one line at its foot, each a link to its page. */
-export function Sources({ sources, pdfUrl }: { sources: BriefSource[]; pdfUrl: string | null }) {
+/** A card's sources in one line at its foot, each a link to its page, then the credit a figure's licence asks for. */
+export function Sources({ sources, credit, pdfUrl }: { sources: BriefSource[]; credit?: string; pdfUrl: string | null }) {
   return (
     <View style={styles.sources}>
       {sources.map((source) => (
         <SourceChip key={source.label} source={source} pdfUrl={pdfUrl} />
       ))}
+      {credit ? (
+        <AppText variant="caption" tone="textSecondary" style={styles.sourceText}>
+          {credit}
+        </AppText>
+      ) : null}
     </View>
   );
 }

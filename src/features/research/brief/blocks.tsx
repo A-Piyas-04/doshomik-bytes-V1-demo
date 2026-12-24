@@ -7,7 +7,6 @@ import type {
   BriefFigureBlock,
   BriefFlowBlock,
   BriefForkBlock,
-  BriefGainBlock,
   BriefGapsBlock,
   BriefLeadBlock,
   BriefNote,
@@ -67,8 +66,6 @@ export function BlockView({ block, pdfUrl }: { block: BriefBlock; pdfUrl: string
       return <Fork block={block} />;
     case 'testing':
       return <Testing block={block} />;
-    case 'gain':
-      return <Gain block={block} />;
     case 'top':
       return <Top block={block} />;
     case 'figure':
@@ -227,7 +224,7 @@ function Bars({ block, pdfUrl }: { block: BriefBarsBlock; pdfUrl: string | null 
           stacked ? (
             <View key={item.label} style={styles.barStacked} accessible accessibilityLabel={`${item.label}: ${valueText(item)}`}>
               <View style={styles.barHead}>
-                <AppText variant="label" weight={item.emphasis ? 'semibold' : 'medium'} style={styles.flex}>
+                <AppText variant="label" weight={item.emphasis ? (block.gain ? 'bold' : 'semibold') : 'medium'} style={styles.flex}>
                   {item.label}
                 </AppText>
                 <AppText variant="bodyStrong" style={TABULAR}>
@@ -253,6 +250,16 @@ function Bars({ block, pdfUrl }: { block: BriefBarsBlock; pdfUrl: string | null 
         <AppText variant="caption" tone="textSecondary">
           {block.note}
         </AppText>
+      ) : null}
+      {block.gain ? (
+        <View style={styles.pair}>
+          <RichText text={`**${block.gain.value}** ${block.gain.text}`} />
+          {block.gain.note ? (
+            <AppText variant="caption" tone="textSecondary">
+              {block.gain.note}
+            </AppText>
+          ) : null}
+        </View>
       ) : null}
     </View>
   );
@@ -500,30 +507,29 @@ function Testing({ block }: { block: BriefTestingBlock }) {
   );
 }
 
-/** What the chart above adds up to, in one line, with its conditions under it. */
-function Gain({ block }: { block: BriefGainBlock }) {
-  return (
-    <View style={styles.pair}>
-      <RichText text={`**${block.value}** ${block.text}`} />
-      {block.note ? (
-        <AppText variant="body" tone="textSecondary">
-          {block.note}
-        </AppText>
-      ) : null}
-    </View>
-  );
-}
-
-/** The top of a ranking, in large lines. */
+/** The top of a ranking: each on its number, in reading size, under the question it answers. */
 function Top({ block }: { block: BriefTopBlock }) {
+  const colors = useColors();
   return (
-    <View style={styles.part}>
-      <SubLabel>{block.label}</SubLabel>
-      {block.items.map((item) => (
-        <AppText key={item} variant="lead" weight="bold">
-          {item}
-        </AppText>
-      ))}
+    <View style={styles.chart}>
+      <AppText variant="lead" weight="bold" accessibilityRole="header">
+        {block.title}
+      </AppText>
+      <AppText variant="body">{block.text}</AppText>
+      <View accessibilityRole="list" style={styles.part}>
+        {block.items.map((item, index) => (
+          <View key={item} style={styles.rank} accessible accessibilityLabel={`${index + 1}. ${item}`}>
+            <View style={[styles.rankMark, { backgroundColor: colors.briefBand }]}>
+              <AppText variant="caption" weight="bold">
+                {String(index + 1)}
+              </AppText>
+            </View>
+            <AppText variant="reading" weight="bold" style={styles.flex}>
+              {item}
+            </AppText>
+          </View>
+        ))}
+      </View>
       {block.note ? (
         <AppText variant="body" tone="textSecondary">
           {block.note}
@@ -539,29 +545,29 @@ function Figure({ block }: { block: BriefFigureBlock }) {
   const figure = PAPER_FIGURES[block.image];
   return (
     <View style={styles.chart}>
-      <SubLabel>{block.label}</SubLabel>
-      <View style={styles.statRow} accessible accessibilityLabel={`${block.value} ${block.text}`}>
+      <AppText variant="lead" weight="bold" accessibilityRole="header">
+        {block.title}
+      </AppText>
+      <View style={styles.statRow} accessible accessibilityLabel={`${block.value} ${block.text.replace(/\*\*/g, '')}`}>
         <AppText variant="headline" style={[styles.figureValue, DISPLAY]}>
           {block.value}
         </AppText>
-        <AppText variant="body" style={styles.flex}>
-          {block.text}
-        </AppText>
+        <View style={styles.flex}>
+          <RichText text={block.text} variant="body" />
+        </View>
       </View>
       {figure ? (
-        <View style={[styles.figure, { borderColor: colors.briefDeep }]}>
-          <Image source={figure.source} style={{ width: '100%', aspectRatio: figure.width / figure.height }} contentFit="contain" accessible accessibilityLabel={block.alt} />
+        <View style={styles.part}>
+          <AppText variant="bodyStrong">{block.heading}</AppText>
+          <View style={[styles.figure, { borderColor: colors.briefDeep }]}>
+            <Image source={figure.source} style={{ width: '100%', aspectRatio: figure.width / figure.height }} contentFit="contain" accessible accessibilityLabel={block.alt} />
+          </View>
         </View>
       ) : null}
       <AppText variant="body">{block.caption}</AppText>
       {block.note ? (
         <AppText variant="body" tone="textSecondary">
           {block.note}
-        </AppText>
-      ) : null}
-      {figure ? (
-        <AppText variant="caption" tone="textSecondary">
-          {block.credit}
         </AppText>
       ) : null}
     </View>
@@ -626,6 +632,8 @@ const styles = StyleSheet.create({
   fold: { flex: 1, height: 16, borderRadius: 3, borderWidth: 1.5 },
   figure: { borderWidth: 1.5, borderRadius: radius.sm, overflow: 'hidden', backgroundColor: '#FFFFFF' },
   figureValue: { fontSize: 24, lineHeight: 32 },
+  rank: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
+  rankMark: { width: 23, height: 23, borderRadius: radius.xs, alignItems: 'center', justifyContent: 'center' },
   flex: { flex: 1 },
   part: { gap: space.sm },
   questions: { gap: space.md },

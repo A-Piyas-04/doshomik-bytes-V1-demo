@@ -7,14 +7,14 @@ import { layout, space } from '@/theme/tokens';
 import { Article, Globe, GraduationCap } from '@/ui/icons';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
-import { ConceptRow, CourseRow, type Concept } from './rows';
+import { ConceptCard, CourseRow, type Concept } from './rows';
 
 export type StudyView = 'courses' | 'external' | 'concepts';
 
 /**
  * Learn's list, one sub-tab at a time, inside Learn's scroll (under the tiles and the sticky
  * tabs). Courses: our courses. External free: free courses on other sites. Concepts: the concepts
- * that have lessons. Each course or concept is its own raised sheet, washed in its area's colour,
+ * that have lessons, two to a row. Each course or concept is its own raised sheet, washed in its area's colour,
  * with a gap between sheets so they never run together (owner, 5 Dec 2026).
  */
 export function StudyPane({ view, field }: { view: StudyView; field: string | undefined }) {
@@ -36,8 +36,13 @@ export function StudyPane({ view, field }: { view: StudyView; field: string | un
           {!items.isPending && !items.isError && concepts.length === 0 ? <EmptyState icon={Article} message={t('learn.empty')} /> : null}
           {concepts.length ? (
             <View style={styles.sheets}>
-              {concepts.map((concept) => (
-                <ConceptRow key={concept.slug ?? 'none'} concept={concept} />
+              {pairs(concepts).map(([left, right]) => (
+                <View key={left.slug ?? 'none'} style={styles.pair}>
+                  <View style={styles.half}>
+                    <ConceptCard concept={left} />
+                  </View>
+                  <View style={styles.half}>{right ? <ConceptCard concept={right} /> : null}</View>
+                </View>
               ))}
             </View>
           ) : null}
@@ -62,6 +67,11 @@ export function StudyPane({ view, field }: { view: StudyView; field: string | un
   );
 }
 
+/** The grid's rows: two concepts each, the last one maybe alone. */
+function pairs(concepts: Concept[]): [Concept, Concept | undefined][] {
+  return concepts.flatMap((concept, index) => (index % 2 ? [] : [[concept, concepts[index + 1]] as [Concept, Concept | undefined]]));
+}
+
 function groupByConcept(items: LearnItem[]): Concept[] {
   const byTopic = new Map<string, Concept>();
   for (const item of items) {
@@ -74,7 +84,10 @@ function groupByConcept(items: LearnItem[]): Concept[] {
 }
 
 const styles = StyleSheet.create({
-  body: { paddingTop: space.lg, paddingBottom: space.x5 },
+  body: { paddingTop: space.md, paddingBottom: space.x5 },
   // The gap lives here, not on the sheets: a pressed sheet owns its top margin.
-  sheets: { paddingHorizontal: layout.screenPadding, gap: space.md },
+  sheets: { paddingHorizontal: layout.screenPadding, gap: space.sm + space.xxs },
+  pair: { flexDirection: 'row', gap: space.sm },
+  // A plain half (no padding of its own), kept even when empty, so a lone last card keeps its size.
+  half: { flex: 1, flexBasis: 0 },
 });

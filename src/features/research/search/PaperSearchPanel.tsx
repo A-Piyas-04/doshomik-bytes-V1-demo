@@ -20,7 +20,7 @@ import { EmptyState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
 import { ALL, AreaGlyph, FieldChips, fieldName } from '../../fields';
 import { PaperCardsSkeleton, PaperRow } from '../PaperRow';
-import { CardGap } from '../ResearchHome';
+import { CardGap } from '../CardGap';
 import type { PaperSearchState } from './usePaperSearchState';
 
 // Switching what the panel shows (start ↔ suggestions ↔ results) cross-fades: the new view rises

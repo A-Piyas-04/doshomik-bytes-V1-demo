@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { CreateMenu } from '@/features/home/CreateMenu';
 import { HomeHeader } from '@/features/home/HomeHeader';
-import type { ScrollableHandle } from '@/features/research/ResearchHome';
+import type { ScrollableHandle } from '@/features/research/RoadmapView';
 import { FeedPane } from '@/features/social/FeedPane';
 import { go } from '@/shell/nav';
 import { useColors } from '@/theme/theme';

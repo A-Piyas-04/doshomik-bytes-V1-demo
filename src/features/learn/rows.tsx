@@ -1,5 +1,5 @@
 import { createElement, memo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import type { Course, LearnItem, Quiz, Ref } from '@/api/types';
 import { useFields } from '@/api/research';
 import { useRuleXp } from '@/api/xp';
@@ -9,6 +9,7 @@ import { go } from '@/shell/nav';
 import { useArea } from '@/theme/area';
 import { useColors } from '@/theme/theme';
 import { layout, space } from '@/theme/tokens';
+import { type } from '@/theme/typography';
 import { AppText } from '@/ui/AppText';
 import { ArrowUpRight, CaretRight, Check } from '@/ui/icons';
 import { ProgressBar } from '@/ui/ProgressBar';
@@ -104,7 +105,7 @@ export function CourseProgress({ reached, total, completed, onBanner }: { reache
  * (ColorCap), and the 3 dp ledge lifts it off the page, so one course never runs into the next (owner,
  * 5 Dec 2026). The title is serif (courses read as editorial content, like papers), with its area
  * mark and name. Ours: the lesson count and what it can pay, then how far you got. Outside: the
- * site it runs on and its XP for finishing. A finished course says so in teal.
+ * site it runs on and its XP for finishing. A finished course says so in teal, on the same line.
  */
 export const CourseRow = memo(function CourseRow({ course }: { course: Course }) {
   const t = useT();
@@ -122,7 +123,7 @@ export const CourseRow = memo(function CourseRow({ course }: { course: Course })
     <RaisedTap onPress={() => go.course(course.id)} style={styles.sheet} accessibilityLabel={course.title}>
       <ColorCap color={area.solid} />
       <AreaMark slug={course.field?.slug} />
-      <View style={styles.text}>
+      <View style={styles.sheetText}>
         <AppText variant="paperRow" numberOfLines={2}>
           {course.title}
         </AppText>
@@ -150,8 +151,19 @@ export const CourseRow = memo(function CourseRow({ course }: { course: Course })
               </AppText>
             </>
           ) : null}
+          {done ? (
+            <>
+              <AppText variant="caption" tone="textTertiary">
+                ·
+              </AppText>
+              <Check size={12} weight="bold" color={colors.accent} />
+              <AppText variant="caption" weight="semibold" numberOfLines={1} style={{ color: colors.accent }}>
+                {t('learn.completed')}
+              </AppText>
+            </>
+          ) : null}
         </View>
-        {done || started ? <CourseProgress reached={reached} total={course.item_count} completed={done} /> : null}
+        {started && !done ? <CourseProgress reached={reached} total={course.item_count} /> : null}
       </View>
       <CaretRight size={16} color={colors.textTertiary} style={styles.chevron} />
     </RaisedTap>
@@ -167,27 +179,27 @@ export interface Concept {
 }
 
 /**
- * A concept: the same sheet and anatomy as a course (colour cap, mark, name, area) so Courses and
- * Concepts read as one family, but a plain sans name and glyph counts instead of progress. Opens
+ * A concept, as half of a row in the two-column grid: the same sheet and colour cap as a course, so
+ * Courses and Concepts read as one family. Its area on top, then a plain sans name over the whole
+ * width, then glyph counts. The name always holds two lines, so every card is the same size. Opens
  * the topic.
  */
-export const ConceptRow = memo(function ConceptRow({ concept }: { concept: Concept }) {
-  const colors = useColors();
+export const ConceptCard = memo(function ConceptCard({ concept }: { concept: Concept }) {
+  const { fontScale } = useWindowDimensions();
   const area = useArea(concept.field);
   return (
-    <RaisedTap onPress={() => go.topic(concept.slug!)} style={styles.sheet} accessibilityLabel={concept.name}>
+    <RaisedTap onPress={() => go.topic(concept.slug!)} style={styles.concept} accessibilityLabel={concept.name}>
       <ColorCap color={area.solid} />
-      <AreaMark slug={concept.field} />
-      <View style={styles.text}>
-        <AppText variant="bodyStrong" numberOfLines={2}>
-          {concept.name}
-        </AppText>
-        <AreaName slug={concept.field} />
-        <View style={styles.counts}>
-          <KindCounts counts={concept.counts} />
+      <View style={styles.conceptArea}>
+        <AreaGlyph slug={concept.field} size={18} weight="duotone" color={area.ink} />
+        <View style={styles.shrink}>
+          <AreaName slug={concept.field} />
         </View>
       </View>
-      <CaretRight size={16} color={colors.textTertiary} style={styles.chevron} />
+      <AppText variant="bodyStrong" numberOfLines={2} style={{ minHeight: 2 * type.bodyStrong.line * Math.min(fontScale, 2) }}>
+        {concept.name}
+      </AppText>
+      <KindCounts counts={concept.counts} />
     </RaisedTap>
   );
 });
@@ -268,13 +280,16 @@ export const ExamRow = memo(function ExamRow({ quiz }: { quiz: Quiz }) {
 
 const styles = StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.lg },
-  // A course or concept sheet: inset from the screen edge, the colour cap clipped to its corners.
-  sheet: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingLeft: space.md, paddingRight: space.lg, paddingVertical: space.lg, overflow: 'hidden' },
+  // A course sheet: inset from the screen edge, the colour cap clipped to its corners.
+  sheet: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, paddingLeft: space.sm, paddingRight: space.md, paddingTop: space.md + space.xxs, paddingBottom: space.sm + space.xxs, overflow: 'hidden' },
+  sheetText: { flex: 1, gap: space.xxs },
+  // A concept card: it fills its half of the row (StudyPane).
+  concept: { flexGrow: 1, gap: space.xs + space.xxs, paddingHorizontal: space.sm, paddingTop: space.md + space.xxs, paddingBottom: space.sm + space.xxs, overflow: 'hidden' },
+  conceptArea: { minHeight: 20, flexDirection: 'row', alignItems: 'center', gap: space.xs + space.xxs },
   lesson: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.md, minHeight: 60 },
   mark: { width: MARK, alignItems: 'center' },
   text: { flex: 1, gap: space.xs },
   meta: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  counts: { marginTop: space.xxs },
   shrink: { flexShrink: 1 },
   chevron: { alignSelf: 'center' },
   action: { flexDirection: 'row', alignItems: 'center', gap: space.xxs, alignSelf: 'center', minHeight: 44 },

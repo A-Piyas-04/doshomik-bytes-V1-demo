@@ -70,6 +70,8 @@ export interface BriefBarsBlock {
   /** The conditions the numbers hold under, small, under the bars. */
   note?: string;
   items: { label: string; value: number; plusMinus?: number; emphasis?: boolean }[];
+  /** What the chart adds up to, right under it: a bold figure, what it is against, and its conditions. */
+  gain?: { value: string; text: string; note?: string };
   /** Left out when the section lists its sources at its foot. */
   source?: BriefSource;
 }
@@ -175,38 +177,32 @@ export interface BriefTestingBlock {
   notes?: BriefNote[];
 }
 
-/** One closing line on a chart: a bold figure, what it is against, and its conditions. */
-export interface BriefGainBlock {
-  kind: 'gain';
-  value: string;
-  text: string;
-  note?: string;
-}
-
-/** The top few of a ranking, in large lines, best first. */
+/** The top few of a ranking, best first, numbered: a heading, what the ranking is, and what it doesn't prove. */
 export interface BriefTopBlock {
   kind: 'top';
-  label: string;
+  title: string;
+  text: string;
   items: string[];
   note?: string;
 }
 
 /**
  * A figure of the paper's own, shown unchanged, with the number it explains. Only where the licence
- * allows it, and `credit` must name the authors and the licence. `image` names a file bundled with
+ * allows it, and the card's `credit` must name the authors and the licence. `image` names a file bundled with
  * the app (brief/figures.ts).
  */
 export interface BriefFigureBlock {
   kind: 'figure';
-  label: string;
+  title: string;
   value: string;
   text: string;
+  /** The heading over the figure. */
+  heading: string;
   image: string;
   /** What the figure shows, for screen readers. */
   alt: string;
   caption: string;
   note?: string;
-  credit: string;
 }
 
 /** What the paper lacks, each with the step that would fill it. */
@@ -232,22 +228,18 @@ export type BriefBlock =
   | BriefNotesBlock
   | BriefForkBlock
   | BriefTestingBlock
-  | BriefGainBlock
   | BriefTopBlock
   | BriefFigureBlock
   | BriefGapsBlock;
 
-/** What one card shows: its blocks, divided by hairlines, and its sources in one line at the foot. */
-export interface BriefCard {
-  blocks: BriefBlock[];
-  sources?: BriefSource[];
-}
-
-/** A section: its title comes from the app (no number, no subtitle), its blocks from here. */
-export interface BriefSection extends BriefCard {
+/** A section: its title comes from the app (no number, no subtitle), its blocks from here, divided by hairlines. */
+export interface BriefSection {
   key: BriefSectionKey;
-  /** A second card of the same section, titled "Key Results · Risk factors". Not a sixth section. */
-  more?: BriefCard & { title: string };
+  blocks: BriefBlock[];
+  /** Where it all comes from, in one line at the card's foot. */
+  sources?: BriefSource[];
+  /** The credit a shown figure's licence asks for, under the sources. */
+  credit?: string;
 }
 
 /**

@@ -15,7 +15,7 @@ const wordsIn = (text: string[]) => text.join(' ').split(/\s+/).filter(Boolean).
 
 function minutes(paper: LibraryPaper): number {
   const brief = paperBrief(paper.id);
-  const blocks: BriefBlock[] | undefined = brief?.sections.flatMap((section) => [...section.blocks, ...(section.more?.blocks ?? [])]);
+  const blocks: BriefBlock[] | undefined = brief?.sections.flatMap((section) => section.blocks);
   return Math.max(1, Math.round(wordsIn(textOf(blocks ?? paper.cards.en)) / WORDS_PER_MINUTE));
 }
 

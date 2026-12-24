@@ -13,7 +13,7 @@ import { Users } from '@/ui/icons';
 import { SheetGap } from '@/ui/Raised';
 import { Bone, Pulse } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
-import type { ScrollableHandle } from '../research/ResearchHome';
+import type { ScrollableHandle } from '../research/RoadmapView';
 import { postMenu } from './menus';
 import { PostCard } from './PostCard';
 import { SuggestedPeople } from './SuggestedPeople';

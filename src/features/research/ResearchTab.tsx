@@ -9,7 +9,7 @@ import { go } from '@/shell/nav';
 import type { RxPaper } from '../research-v2/model';
 import { rxGo } from '../research-v2/nav';
 import { ExploreSection, type ExploreHandle } from '../research-v2/sections/Explore';
-import { ResearchHome, type ScrollableHandle } from './ResearchHome';
+import { RoadmapView, type ScrollableHandle } from './RoadmapView';
 import { ResearchSearch } from './search/ResearchSearch';
 import Animated from 'react-native-reanimated';
 import { useShowMotion } from '@/ui/TabSwap';
@@ -27,9 +27,8 @@ const openPaper = (paper: RxPaper) => (paper.apiId ? go.paper(paper.apiId) : rxG
  *   - Papers: V2's Explore, the same component, with its filters behind a filter button
  *     (domains multiple-choice; difficulty and "used for" one each). Every paper is from the app's
  *     library and opens V1's own paper page, with its 11-part summary tree.
- *   - Roadmaps (ResearchHome): the fields as a row of tabs (FieldTabs), the selected field's name
- *     with the Library button, and its roadmap on a card below; swipe sideways to change field
- *     (demo, 21 Dec 2026: replaces the 3D hologram ring of 14 Dec).
+ *   - Roadmaps (RoadmapView): the fields as a row of chips, then the chosen field's progress and its
+ *     papers in reading order (24 Dec 2026: replaces the 3D hologram ring).
  * Search opens in place (the icon widens into the field; see search/ResearchSearch). A pane mounts
  * the first time it is opened and then stays mounted while hidden, so it keeps its scroll and
  * filters, and slides in from the side of the tab you picked. Tapping the tab again scrolls the pane
@@ -76,7 +75,7 @@ export function ResearchTab({ leading }: { leading?: ReactNode } = {}) {
         ) : null}
         {opened.roadmaps ? (
           <Animated.View style={[styles.flex, pane !== 'roadmaps' && styles.hidden, roadmapsIn]}>
-            <ResearchHome ref={roadmapsRef} active={pane === 'roadmaps'} />
+            <RoadmapView ref={roadmapsRef} />
           </Animated.View>
         ) : null}
       </ResearchSearch>

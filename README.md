@@ -81,18 +81,15 @@ app screens ──▶ src/api/client.ts ──▶ src/demo/router.ts ──▶ h
 - **The seam.** Only three of the app's files differ from `apps/mobile`: `src/api/client.ts`
   (requests go to the mock), and `src/lib/upload.ts` and `upload.web.ts` (a file "uploads" into
   the mock). `src/config.ts` is gone, since there is no API address. Everything else under `src/`
-  is the app, byte for byte, except the Roadmaps redesign below.
-- **Roadmaps (demo only, 21 Dec 2026).** The Research tab's Roadmaps pane no longer uses the 3D
-  hologram ring (`holo/`, still in the tree but no longer imported). The fields are a row of tabs
-  with a sliding underline in the field's colour (`FieldTabs.tsx`); the roadmap slides in from the
-  side you moved towards, and a sideways swipe changes field (`FieldSwipe.tsx`). The Roadmaps
-  screen uses the same switcher. Every field has a six-paper sample roadmap (`src/demo/roadmaps.ts`):
-  InstructGPT and the student-dropout paper open their paper page; the other papers are not in the
-  library, so their step carries `external_url` and opens the official page (arXiv, the journal or
-  the proceedings) in a new tab, with an arrow where the save button would be. Files that differ
-  from `apps/mobile` for this: `src/features/research/{ResearchHome,ResearchTab,RoadmapsScreen,
-  Timeline,PaperRow,FieldTabs,FieldSwipe}.tsx`, `src/api/types.ts` (`Step.external_url`), and the
-  `roadmap.openOutside` string in `src/i18n/en.ts` and `bn.ts`.
+  is the app, byte for byte, except the files named in the next two points.
+- **Roadmaps.** The redesign of 24 Dec 2026 is the app's own (`RoadmapView.tsx`, `FieldTabs.tsx`,
+  `FieldSwipe.tsx`, `Timeline.tsx`). Only the content is the demo's: every field has a six-paper
+  sample roadmap (`src/demo/roadmaps.ts`). InstructGPT and the student-dropout paper open their
+  paper page and say "In app"; the others are not in the library, so their step carries
+  `external_url` and opens the official page (arXiv, the journal or the proceedings) in a new tab,
+  with an arrow. Files that differ from `apps/mobile` for this: `src/features/research/Timeline.tsx`,
+  `src/api/types.ts` (`Step.external_url`), and the strings `roadmap.openOutside` and
+  `roadmap.inApp` in `src/i18n/en.ts` and `bn.ts`.
 - **Paper tabs (demo only, 21 Dec 2026).** No Connections tab: a paper with a brief has Video |
   Summary, one without has Summary | Discussion. The section videos open from the play buttons in
   the Summary, as in the app (24 Dec 2026: the Breakdown tab and its "Trial" badge are gone). The
@@ -124,9 +121,8 @@ papers are kept (`DEMO_PAPERS` in the script, matching `shared/src/papers/index.
 ## Updating the app code from the main repository
 
 1. Copy `apps/mobile/src` over `src/`, **except** `src/api/client.ts`, `src/lib/upload.ts`,
-   `src/lib/upload.web.ts` and `src/demo/`, and delete `src/config.ts` again. Keep the Roadmaps
-   redesign's files (listed under "How it works"), or merge the app's changes into them, unless
-   `apps/mobile` has taken the redesign over by then.
+   `src/lib/upload.web.ts` and `src/demo/`, and delete `src/config.ts` again. Keep the files
+   listed under "How it works" as differing, or merge the app's changes into them.
 2. Copy `packages/shared` over `shared/`, keeping `shared/src/papers/index.ts` and only the two
    demo papers' files.
 3. If `apps/mobile/package.json` changed, carry its dependencies over and run `pnpm install`.
@@ -142,8 +138,8 @@ On purpose:
 - It runs as a release build, so the development-only parts are hidden: Settings › "Act as" and
   the Research V1/V2 switch (visitors see Research V1, as in a store build). In `pnpm start`
   (development) both appear, and "Act as" has no effect: the visitor is always `admin`.
-- Two papers. A field's roadmap lists only those of the two that are on it: InstructGPT under
-  LLMs; the other fields' roadmaps are empty.
+- Two papers in the library. The roadmaps' other papers open outside the app, so they can't be
+  saved or marked as read.
 - Deleting the account is refused ("Not available in the demo"). Reports are accepted and go
   nowhere.
 - Paper search matches words and prefixes. The real API adds semantic search.
