@@ -1,6 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type LayoutRectangle, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { Easing, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+
+/**
+ * On web a page covered by another is hidden, and everything in it then measures 0 by 0. That is not a
+ * new height: taking it would collapse the block and move the page's scroll position by Back.
+ */
+const hidden = ({ width, height }: LayoutRectangle) => width === 0 && height === 0;
 
 /**
  * Content that opens and closes smoothly (owner, 14 Dec 2026): its height grows from 0 to the
@@ -29,7 +35,12 @@ export function Reveal({ open, children, style }: { open: boolean; children: Rea
   if (!mounted) return null;
   return (
     <Animated.View style={[styles.clip, outer, style]}>
-      <View style={styles.content} onLayout={(event) => height.set(event.nativeEvent.layout.height)}>
+      <View
+        style={styles.content}
+        onLayout={({ nativeEvent: { layout } }) => {
+          if (!hidden(layout)) height.set(layout.height);
+        }}
+      >
         {children}
       </View>
     </Animated.View>
@@ -55,8 +66,9 @@ export function SmoothHeight({ children, style }: { children: ReactNode; style?:
     <Animated.View style={[styles.clip, outer, style]}>
       <View
         style={styles.content}
-        onLayout={(event) => {
-          const next = event.nativeEvent.layout.height;
+        onLayout={({ nativeEvent: { layout } }) => {
+          if (hidden(layout)) return;
+          const next = layout.height;
           height.set(height.get() < 0 || reduced ? next : withTiming(next, { duration: 240, easing: Easing.out(Easing.cubic) }));
         }}
       >

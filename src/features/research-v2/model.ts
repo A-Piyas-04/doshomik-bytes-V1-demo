@@ -57,7 +57,11 @@ export interface RxPaper {
   venue: string | null;
   domain: string;
   domainName: string | null;
-  difficulty: Difficulty;
+  /**
+   * How hard the app's explanation is to follow, not the original paper. Set by an editor in the
+   * catalog; null when nobody has, and then no level shows.
+   */
+  difficulty: Difficulty | null;
   topics: string[];
   applications: Application[];
   classic: boolean;

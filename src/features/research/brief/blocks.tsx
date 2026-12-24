@@ -1,6 +1,7 @@
 import type {
   BriefBarsBlock,
   BriefBlock,
+  BriefCompareBlock,
   BriefFactsBlock,
   BriefFindingsBlock,
   BriefFlowBlock,
@@ -35,6 +36,8 @@ export function BlockView({ block, pdfUrl }: { block: BriefBlock; pdfUrl: string
       return <Facts block={block} />;
     case 'bars':
       return <Bars block={block} pdfUrl={pdfUrl} />;
+    case 'compare':
+      return <Compare block={block} pdfUrl={pdfUrl} />;
     case 'findings':
       return <Findings block={block} />;
     case 'points':
@@ -182,6 +185,7 @@ function Bars({ block, pdfUrl }: { block: BriefBarsBlock; pdfUrl: string | null 
         </AppText>
         <SourceChip source={block.source} pdfUrl={pdfUrl} />
       </View>
+      {block.meaning ? <RichText text={block.meaning} variant="body" /> : null}
       <View style={stacked ? styles.barsStacked : styles.barsInline} accessibilityRole="list">
         {block.reference ? (
           <View style={styles.referenceRow} importantForAccessibility="no-hide-descendants">
@@ -216,6 +220,53 @@ function Bars({ block, pdfUrl }: { block: BriefBarsBlock; pdfUrl: string | null 
           ),
         )}
       </View>
+      {block.note ? (
+        <AppText variant="caption" tone="textSecondary">
+          {block.note}
+        </AppText>
+      ) : null}
+    </Well>
+  );
+}
+
+/** A side too small to see at its true scale (1.3 beside 175) still shows as a sliver. */
+const SLIVER = 1.5;
+
+/**
+ * Two numbers side by side, big, each over a bar to the same scale: a before and an after joined by
+ * an arrow, or two groups with a rule between them. The paper's own side is ink, the other the deep yellow, as in
+ * the bar charts.
+ */
+function Compare({ block, pdfUrl }: { block: BriefCompareBlock; pdfUrl: string | null }) {
+  const colors = useColors();
+  const max = Math.max(...block.items.map((item) => item.value));
+  const side = (item: BriefCompareBlock['items'][number], index: number) => (
+    <View style={styles.compareSide} accessible accessibilityLabel={`${item.label}: ${item.display}`}>
+      <AppText variant="label" weight={item.emphasis ? 'bold' : 'medium'} numberOfLines={1}>
+        {item.label}
+      </AppText>
+      <AppText variant="headline" style={[DISPLAY, TABULAR]} numberOfLines={1}>
+        {item.display}
+      </AppText>
+      <View style={[styles.track, { backgroundColor: colors.briefFace, borderColor: colors.briefDeep }]}>
+        <GrowBar index={index} style={{ width: `${Math.max(SLIVER, (item.value / max) * 100)}%`, backgroundColor: item.emphasis ? colors.text : colors.briefBack }} />
+      </View>
+    </View>
+  );
+  return (
+    <Well>
+      <View style={styles.barsHead}>
+        <AppText variant="bodyStrong" style={styles.flex}>
+          {block.title}
+        </AppText>
+        <SourceChip source={block.source} pdfUrl={pdfUrl} />
+      </View>
+      <View style={styles.compare}>
+        {side(block.items[0], 0)}
+        {block.relation === 'change' ? <ArrowRight size={18} weight="bold" color={colors.text} /> : <View style={[styles.compareRule, { backgroundColor: colors.briefDeep }]} />}
+        {side(block.items[1], 1)}
+      </View>
+      <RichText text={block.text} variant="body" />
     </Well>
   );
 }
@@ -305,6 +356,9 @@ const styles = StyleSheet.create({
   barInline: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   barLabel: { width: 98 },
   barValue: { width: 46, textAlign: 'right' },
+  compare: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  compareSide: { flex: 1, gap: space.xxs },
+  compareRule: { width: 1.5, alignSelf: 'stretch' },
   track: { height: 14, borderRadius: 3, borderWidth: 1.5, overflow: 'hidden', justifyContent: 'center' },
   fill: { position: 'absolute', left: 0, top: 0, bottom: 0, transformOrigin: 'left' },
   // Yellow with an ink edge, so the line shows on an ink bar and on the empty track alike.

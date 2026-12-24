@@ -21,6 +21,12 @@ export const studentdropoutBrief: PaperBrief = {
     minutes: { min: 2, max: 3 },
     beats: ['Why universities spot dropouts too late', 'Four models race on sign-up data', 'Who drops out, and when'],
   },
+  // Table 1, p. 10: 777 of 843 actual dropouts flagged (92.2%), in 10-fold cross-validation.
+  takeaway: {
+    figure: '9 in 10',
+    text: 'dropouts were spotted using only **basic enrolment data**, in tests at one school.',
+    source: { label: 'Table 1', page: 10 },
+  },
   sections: [
     {
       key: 'problem',
@@ -103,6 +109,8 @@ export const studentdropoutBrief: PaperBrief = {
         {
           kind: 'bars',
           title: 'Accuracy by model',
+          meaning: 'The best model was right about **89 students in 100**.',
+          note: 'Each student tested once, unseen. No data from other schools.',
           max: 100,
           // §4, p. 9 (gradient boosting 0.733, neural network 0.691) and p. 10 (Random Forest 0.886,
           // logistic regression 0.618); Random Forest also in Table 3, p. 11.
@@ -115,16 +123,36 @@ export const studentdropoutBrief: PaperBrief = {
           source: { label: '§4', page: 9 },
         },
         {
+          kind: 'compare',
+          title: 'Of 843 real dropouts',
+          relation: 'versus',
+          // Table 1, p. 10: 777 true positives and 66 false negatives; 42 of the 542 who stayed flagged.
+          items: [
+            { label: 'Spotted', value: 777, display: '777', emphasis: true },
+            { label: 'Missed', value: 66, display: '66' },
+          ],
+          text: 'It also wrongly flagged **42** of the 542 who didn’t drop out.',
+          source: { label: 'Table 1', page: 10 },
+        },
+        {
+          kind: 'compare',
+          title: 'Dropout risk by citizenship',
+          relation: 'versus',
+          // Citizenship HR = 2.41, international against domestic, §4.3, p. 13.
+          items: [
+            { label: 'Domestic', value: 1, display: '1×' },
+            { label: 'International', value: 2.41, display: '2.41×', emphasis: true },
+          ],
+          text: 'International students had over **double** the risk of dropping out.',
+          source: { label: '§4.3', page: 13 },
+        },
+        {
           kind: 'findings',
           items: [
             // §4.2, p. 13; Fig. 1.
             { value: 'Top 2', text: 'Strongest signals: where students live and their **school track**.' },
-            // Citizenship HR = 2.41, §4.3, p. 13.
-            { value: '2.41×', text: 'International students had over **double** the dropout risk.' },
             // Age HR = 0.95, "5% lesser probability" per year, §4.3, p. 13.
             { value: '−5%', text: 'Lower dropout risk for each extra **year of age**.' },
-            // Table 1, p. 10: 66 false negatives of 843 actual dropouts.
-            { value: '66', text: 'Real dropouts the model still missed, of **843**.' },
           ],
         },
       ],

@@ -114,6 +114,8 @@ export function usePaperDetail(id: string) {
   }, [local, account]);
   return {
     data,
+    /** The server's copy, which alone has the videos, is still on its way. */
+    videosPending: remote.isPending,
     isPending: local ? false : remote.isPending,
     isError: local ? false : remote.isError,
     error: local ? null : remote.error,

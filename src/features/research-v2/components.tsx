@@ -1,6 +1,9 @@
+import { paperBrief } from '@doshomik/shared/papers';
+import { Image } from 'expo-image';
 import { memo, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useTopics } from '@/api/learn';
+import { usePaper } from '@/api/research';
 import { useLang } from '@/i18n';
 import { useArea, useAreaBlock, useLevelDot, usePaperTileAura, useToneBlock } from '@/theme/area';
 import { BlockScope, PageScope, useColors, usePageColors } from '@/theme/theme';
@@ -9,11 +12,13 @@ import { AppText } from '@/ui/AppText';
 import { Tag } from '@/ui/Bits';
 import { Chip } from '@/ui/Chips';
 import { IconButton } from '@/ui/IconButton';
-import { BookmarkSimple, Check, CheckCircle, Flame, Path, Plant, Plus, Spiral, Tree, type IconComponent } from '@/ui/icons';
+import { BookmarkSimple, Check, CheckCircle, Flame, Path, Plant, Play, Plus, Spiral, Tree, type IconComponent } from '@/ui/icons';
 import { EDGE, RaisedTap } from '@/ui/Raised';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { Tap } from '@/ui/Tap';
 import { areaAbbreviation, fieldName } from '../fields';
+import { explainerOf, sectionVideosOf } from '../research/brief/section-videos';
+import { summaryMinutes } from '../research/read-time';
 import { useRxActions } from './data';
 import type { Difficulty, RxPaper, RxTrail } from './model';
 import { useRx } from './store';
@@ -109,10 +114,12 @@ interface CardProps {
 
 /**
  * A paper as a compact tile (owner, 14 Dec 2026: tiles, not tall boxes, so more papers fit on a
- * screen). Its area as a short label (ML, DL, CV, Transformers, LLM) and the headline under it in
- * the serif, semibold and a size down, a face no other text on the page uses; on the right its level
- * as a muted dot over the bookmark. No original title, year or reading badge: finished papers gather
- * in their own Completed section at the end of the list (ExploreSection). No border in the area's
+ * screen). The headline first, in the serif, semibold and a size down, a face no other text on the
+ * page uses; under it one quiet line: its area as a short label (ML, DL, CV, Transformers, LLM), the
+ * year and how long our summary takes to read (24 Dec 2026). A paper with a video shows its poster,
+ * small, with a play mark; one without has no empty frame, just more room for the headline. On the
+ * right its level as a muted dot over the bookmark. No original title or reading badge: finished
+ * papers gather in their own Completed section at the end of the list (ExploreSection). No border in the area's
  * colour either: every tile wears the same edge (areaColors.ts `PAPER_TILE`: solid ink in light,
  * warm beige in dark) on the app's raised edge and press (1.5 dp rim, 3 dp ledge).
  */
@@ -125,6 +132,10 @@ export const RxPaperCard = memo(function RxPaperCard({ paper, onOpen, variant = 
   const [pressed, setPressed] = useState(false);
   const rail = variant === 'rail';
   const headline = headlineOf(paper, lang);
+  const video = usePaperVideo(paper);
+  const minutes = paper.apiId ? summaryMinutes(paper.apiId) : null;
+  const facts = [paper.year ? String(paper.year) : null, minutes ? t('rx.minRead', { n: minutes }) : null].filter(Boolean);
+  const spoken = [headline, fieldName({ slug: paper.domain, name: paper.domainName ?? paper.domain }, lang), paper.difficulty ? t(DIFF[paper.difficulty].key) : null, ...facts, video ? t('rx.hasVideo') : null];
 
   return (
     <View
@@ -141,12 +152,10 @@ export const RxPaperCard = memo(function RxPaperCard({ paper, onOpen, variant = 
         onPress={() => onOpen(paper.key)}
         onPressIn={() => setPressed(true)}
         onPressOut={() => setPressed(false)}
-        accessibilityLabel={`${headline}, ${fieldName({ slug: paper.domain, name: paper.domainName ?? paper.domain }, lang)}, ${t(DIFF[paper.difficulty].key)}`}
+        accessibilityLabel={spoken.filter(Boolean).join(', ')}
         style={styles.tileBody}
       >
-        <View style={styles.tileMeta}>
-          <DomainTag slug={paper.domain} name={paper.domainName} size="small" />
-        </View>
+        <View style={styles.tileText}>
         {reason ? (
           <AppText variant="caption" tone="accent" weight="semibold" numberOfLines={1}>
             {reason}
@@ -155,10 +164,19 @@ export const RxPaperCard = memo(function RxPaperCard({ paper, onOpen, variant = 
         <AppText variant="paperTile" numberOfLines={rail ? 2 : 3} style={rail ? styles.railTitle : null}>
           {headline}
         </AppText>
+        <View style={styles.tileMeta}>
+          <DomainTag slug={paper.domain} name={paper.domainName} size="small" />
+          <AppText variant="caption" tone="textSecondary" numberOfLines={1} style={styles.shrink}>
+            {facts.join(' · ')}
+          </AppText>
+          {video && !video.poster ? <Play size={11} weight="fill" color={colors.textSecondary} /> : null}
+        </View>
+        </View>
+        {video?.poster ? <VideoThumb uri={video.poster} /> : null}
       </Tap>
       {/* The level dot sits over the bookmark (owner, 14 Dec 2026). */}
       <View style={styles.side}>
-        <LevelDot difficulty={paper.difficulty} />
+        {paper.difficulty ? <LevelDot difficulty={paper.difficulty} /> : null}
         <IconButton
           icon={BookmarkSimple}
           weight={paper.saved ? 'fill' : 'regular'}
@@ -172,6 +190,33 @@ export const RxPaperCard = memo(function RxPaperCard({ paper, onOpen, variant = 
     </View>
   );
 });
+
+/**
+ * A paper's video, for its tile: the poster of the overview, else of its first section video. Only a paper
+ * told in five sections can play one (its page has the Video tab), so only those ask for it, and
+ * the answer is the paper page's own query, ready when the tile is opened.
+ */
+function usePaperVideo(paper: RxPaper): { poster: string | null } | null {
+  const lang = useLang();
+  const id = paper.apiId ?? '';
+  const detail = usePaper(id, !!paperBrief(id)).data;
+  if (!detail) return null;
+  const video = explainerOf(detail, lang) ?? Object.values(sectionVideosOf(detail, lang))[0];
+  return video?.url ? { poster: video.thumbnail_url } : null;
+}
+
+/** The poster, cropped to a small upright frame, with a play mark in its corner. */
+function VideoThumb({ uri }: { uri: string }) {
+  const colors = useColors();
+  return (
+    <View style={[styles.thumb, { borderColor: colors.border, backgroundColor: colors.elevated }]}>
+      <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={160} />
+      <View style={styles.thumbPlay}>
+        <Play size={10} weight="fill" color="#FFFFFF" />
+      </View>
+    </View>
+  );
+}
 
 /** A horizontal shelf of rail cards. */
 export function Shelf({ children }: { children: React.ReactNode }) {
@@ -276,7 +321,11 @@ const styles = StyleSheet.create({
   full: { marginHorizontal: layout.screenPadding },
   rail: { width: 264 },
   pressed: { borderBottomWidth: EDGE.pressed, marginTop: EDGE.bottom - EDGE.pressed },
-  tileBody: { flex: 1, paddingLeft: space.lg, paddingVertical: space.md, gap: space.xs + 2 },
+  tileBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingLeft: space.lg, paddingVertical: space.md },
+  tileText: { flex: 1, gap: space.xs + 2 },
+  shrink: { flexShrink: 1 },
+  thumb: { width: 46, height: 60, borderRadius: radius.sm, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  thumbPlay: { position: 'absolute', right: 3, bottom: 3, width: 18, height: 18, borderRadius: radius.xs, backgroundColor: 'rgba(8, 9, 12, 0.78)', alignItems: 'center', justifyContent: 'center' },
   tileMeta: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   // Two lines, so tiles on a shelf line up whatever their headline's length.
   railTitle: { minHeight: 40 },

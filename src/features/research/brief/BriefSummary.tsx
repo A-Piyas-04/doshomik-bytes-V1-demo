@@ -1,27 +1,28 @@
 import type { BriefSection, BriefSectionKey, PaperBrief } from '@doshomik/shared/papers';
 import { StyleSheet, View } from 'react-native';
-import { useT, type MessageKey } from '@/i18n';
-import { layout, space } from '@/theme/tokens';
+import { useT } from '@/i18n';
+import { useColors } from '@/theme/theme';
+import { layout, minTouch, radius, space } from '@/theme/tokens';
+import { Play } from '@/ui/icons';
+import { Tap } from '@/ui/Tap';
 import { BlockView } from './blocks';
 import { Slab } from './parts';
+import { SECTION_TITLE, type SectionVideos } from './section-videos';
+import { Takeaway } from './Takeaway';
 
-/** Each section's title, shared with the Breakdown tab's slabs. */
-export const SECTION_TITLE: Record<BriefSectionKey, MessageKey> = {
-  problem: 'brief.problem',
-  method: 'brief.method',
-  data: 'brief.data',
-  results: 'brief.results',
-  limits: 'brief.limits',
-};
+/** The gap between the summary's cards; the reading progress adds it up too (PaperScreen). */
+export const SUMMARY_GAP = space.lg;
 
 /**
  * One of the five sections: a yellow slab whose band carries only the section's name (no number,
- * no subtitle; owner, 13 Dec 2026), then its blocks, all open: nothing to tap to read.
+ * no subtitle; owner, 13 Dec 2026), then its blocks, all open: nothing to tap to read. When the
+ * section has a video, a small play button at the band's right end opens it.
  */
-export function BriefSectionView({ section, order, pdfUrl }: { section: BriefSection; order: number; pdfUrl: string | null }) {
+export function BriefSectionView({ section, order, pdfUrl, onWatch }: { section: BriefSection; order: number; pdfUrl: string | null; onWatch?: () => void }) {
   const t = useT();
+  const title = t(SECTION_TITLE[section.key]);
   return (
-    <Slab title={t(SECTION_TITLE[section.key])} order={order}>
+    <Slab title={title} order={order} action={onWatch ? <WatchButton label={t('brief.watchSection', { title })} onPress={onWatch} /> : undefined}>
       {section.blocks.map((block, index) => (
         <BlockView key={`${block.kind}-${index}`} block={block} pdfUrl={pdfUrl} />
       ))}
@@ -29,17 +30,45 @@ export function BriefSectionView({ section, order, pdfUrl }: { section: BriefSec
   );
 }
 
-/** The Summary tab of a paper with a brief: the five sections one after another, rising in turn. */
-export function BriefSummary({ brief, pdfUrl }: { brief: PaperBrief; pdfUrl: string | null }) {
+/** An ink square with the play mark in the band's yellow: 28 dp to see, 44 dp to touch. */
+function WatchButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const colors = useColors();
+  return (
+    <Tap onPress={onPress} accessibilityLabel={label} style={styles.watch}>
+      <View style={[styles.watchFace, { backgroundColor: colors.text }]}>
+        <Play size={14} weight="fill" color={colors.briefBand} />
+      </View>
+    </Tap>
+  );
+}
+
+interface BriefSummaryProps {
+  brief: PaperBrief;
+  pdfUrl: string | null;
+  videos: SectionVideos;
+  onWatch: (section: BriefSectionKey) => void;
+  /** Each block's height as it is laid out, for the reading progress. */
+  onHeight: (key: BriefSectionKey | 'takeaway', height: number) => void;
+}
+
+/** The Summary tab of a paper with a brief: the main takeaway, then the five sections, rising in turn. */
+export function BriefSummary({ brief, pdfUrl, videos, onWatch, onHeight }: BriefSummaryProps) {
   return (
     <View style={styles.list}>
+      <View onLayout={(event) => onHeight('takeaway', event.nativeEvent.layout.height)}>
+        <Takeaway takeaway={brief.takeaway} pdfUrl={pdfUrl} />
+      </View>
       {brief.sections.map((section, index) => (
-        <BriefSectionView key={section.key} section={section} order={index} pdfUrl={pdfUrl} />
+        <View key={section.key} onLayout={(event) => onHeight(section.key, event.nativeEvent.layout.height)}>
+          <BriefSectionView section={section} order={index + 1} pdfUrl={pdfUrl} onWatch={videos[section.key]?.url ? () => onWatch(section.key) : undefined} />
+        </View>
       ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  list: { gap: space.lg, maxWidth: layout.maxTextWidth, width: '100%', alignSelf: 'center' },
+  list: { gap: SUMMARY_GAP, maxWidth: layout.maxTextWidth, width: '100%', alignSelf: 'center' },
+  watch: { width: minTouch, height: minTouch, alignItems: 'center', justifyContent: 'center' },
+  watchFace: { width: 28, height: 28, borderRadius: radius.xs + 2, alignItems: 'center', justifyContent: 'center' },
 });

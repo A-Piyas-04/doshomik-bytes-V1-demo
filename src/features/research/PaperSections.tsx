@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { SharedValue } from 'react-native-reanimated';
 import { StyleSheet, View } from 'react-native';
 import type { CardContent, LineagePaper, PaperCard, PaperDetail } from '@/api/types';
@@ -77,6 +77,8 @@ interface SummaryTabProps {
   cardLang?: CardLangControl;
   /** The paper page's scroll, which grows the tree. Without it the parts are listed in full. */
   scroll?: { y: SharedValue<number>; viewportH: number };
+  /** Under everything else: the paper page's Open paper button. */
+  footer?: ReactNode;
 }
 
 /**
@@ -84,7 +86,7 @@ interface SummaryTabProps {
  * grows down the page as it scrolls: tap a part for it in a window, or View all for every part on one page. Without a card,
  * the TLDR and the abstract.
  */
-export function SummaryTab({ paper, card, cardLang, scroll }: SummaryTabProps) {
+export function SummaryTab({ paper, card, cardLang, scroll, footer }: SummaryTabProps) {
   const t = useT();
   const colors = useColors();
   const area = useArea(paper.field.slug);
@@ -108,6 +110,7 @@ export function SummaryTab({ paper, card, cardLang, scroll }: SummaryTabProps) {
             <Prose text={paper.abstract} />
           </Block>
         ) : null}
+        {footer}
       </View>
     );
   }
@@ -158,6 +161,7 @@ export function SummaryTab({ paper, card, cardLang, scroll }: SummaryTabProps) {
           </AppText>
         </View>
       ) : null}
+      {footer}
     </View>
   );
 }
@@ -240,7 +244,7 @@ export function DiscussionTab({ paperId }: { paperId: string }) {
 }
 
 const styles = StyleSheet.create({
-  tab: { paddingBottom: space.x4 },
+  tab: { paddingBottom: space.xxl },
   pad: { paddingHorizontal: layout.screenPadding },
   emptyTab: { paddingVertical: space.xxl },
   block: { paddingHorizontal: layout.screenPadding, paddingTop: space.xxl, gap: space.sm, maxWidth: layout.maxTextWidth + layout.screenPadding * 2 },

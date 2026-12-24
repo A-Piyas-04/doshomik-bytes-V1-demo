@@ -7,7 +7,7 @@ import { openExternal } from '@/lib/share';
 import { hasBengali } from '@/lib/script';
 import { displayFamily } from '@/theme/fonts';
 import { ThemeScope, useColors, useTheme } from '@/theme/theme';
-import { briefInsideDark, radius, space } from '@/theme/tokens';
+import { briefInsideDark, minTouch, radius, space } from '@/theme/tokens';
 import type { Palette } from '@/theme/tokens';
 import type { TypeName } from '@/theme/typography';
 import { AppText } from '@/ui/AppText';
@@ -42,19 +42,21 @@ export function slabEntering(order: number) {
  * A brief card: the heading band (centred display title, no number, no subtitle) over the face,
  * then the content. In the dark theme the face is solid white and everything inside is drawn in
  * the light palette, so text stays ink on white; only the rim, ledge and back layer are dark-theme
- * yellows. `title` may carry a small trailing element (the discussion's count). `depth="thin"`
+ * yellows. `action` sits at the band's right end (a section's
+ * play button). `depth="thin"`
  * keeps the 3D but shallow (the Video tab's player).
  */
 export function Slab({
   title,
-  aside,
+  action,
   children,
   order = 0,
   bodyStyle,
   depth = 'deep',
 }: {
   title: string;
-  aside?: ReactNode;
+  /** A 44 dp control at the band's right end. The title stays centred and keeps clear of it. */
+  action?: ReactNode;
   children: ReactNode;
   order?: number;
   bodyStyle?: StyleProp<ViewStyle>;
@@ -66,9 +68,9 @@ export function Slab({
   const inside = scheme === 'dark' ? briefInsideDark : colors;
   const content = (
     <>
-      <View style={[styles.band, thin ? styles.bandThin : null, { backgroundColor: inside.briefBand, borderBottomColor: inside.briefRim }]}>
+      <View style={[styles.band, thin ? styles.bandThin : null, action ? styles.bandAction : null, { backgroundColor: inside.briefBand, borderBottomColor: inside.briefRim }]}>
         <SlabTitle>{title}</SlabTitle>
-        {aside}
+        {action ? <View style={styles.action}>{action}</View> : null}
       </View>
       <View style={[styles.body, bodyStyle]}>{children}</View>
     </>
@@ -214,6 +216,9 @@ const styles = StyleSheet.create({
     paddingBottom: space.md + 2,
     borderBottomWidth: RIM,
   },
+  // Room for the action on both sides, so the title is still centred on the card.
+  bandAction: { paddingHorizontal: minTouch - space.xs },
+  action: { position: 'absolute', right: 0, top: 0, bottom: 0, justifyContent: 'center' },
   // The thin slab's band: a thinner rule and a little less height, so the video gets the room.
   bandThin: { paddingTop: space.md, paddingBottom: space.md, borderBottomWidth: THIN_RIM },
   title: { fontSize: 17, lineHeight: 24, letterSpacing: 0.5, flexShrink: 1, textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 0 },

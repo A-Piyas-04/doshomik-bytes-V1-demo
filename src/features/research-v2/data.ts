@@ -11,7 +11,7 @@ import { success, tick } from '@/lib/haptics';
 import { toast } from '@/ui/Toast';
 import { CATALOG } from './mock/catalog';
 import { MOCK_TRAILS } from './mock/trails';
-import type { CatalogEntry, Difficulty, RxPaper, RxStatus, RxTrail, TrailDef } from './model';
+import type { CatalogEntry, RxPaper, RxStatus, RxTrail, TrailDef } from './model';
 import { useRx } from './store';
 import { translateRx } from './strings';
 
@@ -72,7 +72,7 @@ export function useRxCatalog() {
         venue: paper.venue,
         domain: paper.field,
         domainName: FIELD_NAME.get(paper.field) ?? null,
-        difficulty: entry?.difficulty ?? ('intermediate' as Difficulty),
+        difficulty: entry?.difficulty ?? null,
         topics: entry?.topics ?? [],
         applications: entry?.applications ?? [],
         classic: entry ? !!entry.classic : paper.year <= 2015,

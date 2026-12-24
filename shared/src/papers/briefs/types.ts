@@ -1,7 +1,7 @@
 /**
  * The paper brief: a paper told in five sections that are read top to bottom, with no part to open.
  * It sits beside the paper's 11-part card (`LibraryPaper.cards`), which stays as it is. A paper
- * with a brief opens on the redesigned page (Video | Breakdown | Summary | Connections). A paper without one
+ * with a brief opens on the redesigned page (Video | Summary | Connections). A paper without one
  * keeps the 11-part tree. docs/frontend-implementation-notes.md §27 and §27.1.
  *
  * A brief is content only. The app decides how each block looks, so every brief shares one design.
@@ -63,8 +63,33 @@ export interface BriefBarsBlock {
   /** The axis maximum; the largest value when not given. */
   max?: number;
   reference?: { value: number; label: string };
+  /** One plain line on what the chart says, above the bars. */
+  meaning?: string;
+  /** The conditions the numbers hold under, small, under the bars. */
+  note?: string;
   items: { label: string; value: number; plusMinus?: number; emphasis?: boolean }[];
   source: BriefSource;
+}
+
+/**
+ * Two numbers side by side, each with a bar to scale: a before and after (`change`, joined by an
+ * arrow) or two groups or models (`versus`). `emphasis` marks the paper's own side in ink. The
+ * figure is shown as `display` ("41%", "1.3B"), and `text` says what the pair means.
+ */
+export interface BriefCompareBlock {
+  kind: 'compare';
+  title: string;
+  relation: 'change' | 'versus';
+  items: [BriefCompareSide, BriefCompareSide];
+  text: string;
+  source: BriefSource;
+}
+
+export interface BriefCompareSide {
+  label: string;
+  value: number;
+  display: string;
+  emphasis?: boolean;
 }
 
 /** Results as a big figure and one line on what it means. */
@@ -86,7 +111,7 @@ export interface BriefPointsBlock {
   source?: BriefSource;
 }
 
-export type BriefBlock = BriefTextBlock | BriefQuestionsBlock | BriefFlowBlock | BriefFactsBlock | BriefBarsBlock | BriefFindingsBlock | BriefPointsBlock;
+export type BriefBlock = BriefTextBlock | BriefQuestionsBlock | BriefFlowBlock | BriefFactsBlock | BriefBarsBlock | BriefCompareBlock | BriefFindingsBlock | BriefPointsBlock;
 
 /** A section: its title comes from the app (no number, no subtitle), its blocks from here. */
 export interface BriefSection {
@@ -107,6 +132,16 @@ export interface BriefVideo {
   beats: string[];
 }
 
+/**
+ * The one finding to remember, read before the five sections: a short figure and one line a
+ * newcomer understands. Only what the paper reports, with where it says so.
+ */
+export interface BriefTakeaway {
+  figure: string;
+  text: string;
+  source: BriefSource;
+}
+
 export interface PaperBrief {
   /** The library paper's id (`LibraryPaper.id`). */
   paperId: string;
@@ -119,6 +154,7 @@ export interface PaperBrief {
   /** For editors, not shown: the version of the paper it was checked against ("arXiv v1"). */
   checkedAgainst: string;
   video: BriefVideo;
+  takeaway: BriefTakeaway;
   /** Exactly the five sections, in BRIEF_SECTION_ORDER. */
   sections: [BriefSection, BriefSection, BriefSection, BriefSection, BriefSection];
 }

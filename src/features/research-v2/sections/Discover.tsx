@@ -190,7 +190,7 @@ function HeroBody({ paper, reason }: { paper: RxPaper; reason: string | null }) 
         <PageScope>
           <View style={styles.heroFoot}>
             <DomainTag slug={paper.domain} name={paper.domainName} />
-            <DifficultyTag difficulty={paper.difficulty} />
+            {paper.difficulty ? <DifficultyTag difficulty={paper.difficulty} /> : null}
           </View>
         </PageScope>
         <View style={styles.heroCta}>

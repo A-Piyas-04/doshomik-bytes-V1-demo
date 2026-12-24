@@ -10,6 +10,7 @@ export { ArrowRightIcon as ArrowRight } from 'phosphor-react-native/src/icons/Ar
 export { ArrowUpIcon as ArrowUp } from 'phosphor-react-native/src/icons/ArrowUp';
 export { ArrowUpLeftIcon as ArrowUpLeft } from 'phosphor-react-native/src/icons/ArrowUpLeft';
 export { ArrowUpRightIcon as ArrowUpRight } from 'phosphor-react-native/src/icons/ArrowUpRight';
+export { ArrowSquareOutIcon as ArrowSquareOut } from 'phosphor-react-native/src/icons/ArrowSquareOut';
 export { ArticleIcon as Article } from 'phosphor-react-native/src/icons/Article';
 export { BellIcon as Bell } from 'phosphor-react-native/src/icons/Bell';
 export { BookmarkSimpleIcon as BookmarkSimple } from 'phosphor-react-native/src/icons/BookmarkSimple';

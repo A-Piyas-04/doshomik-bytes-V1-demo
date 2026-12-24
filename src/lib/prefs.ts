@@ -20,6 +20,8 @@ interface Prefs {
   recentSearches: string[];
   /** Recent Research paper searches, newest first. */
   recentPaperSearches: string[];
+  /** The swipe hint in a paper's section videos has been shown once. */
+  seenSwipeHint: boolean;
 }
 
 interface PrefsStore extends Prefs {
@@ -48,11 +50,12 @@ const defaults = (): Prefs => ({
   devUser: null,
   recentSearches: [],
   recentPaperSearches: [],
+  seenSwipeHint: false,
 });
 
 function persisted(state: PrefsStore): Prefs {
-  const { lang, theme, devUser, recentSearches, recentPaperSearches } = state;
-  return { lang, theme, devUser, recentSearches, recentPaperSearches };
+  const { lang, theme, devUser, recentSearches, recentPaperSearches, seenSwipeHint } = state;
+  return { lang, theme, devUser, recentSearches, recentPaperSearches, seenSwipeHint };
 }
 
 export const usePrefs = create<PrefsStore>((set, get) => ({

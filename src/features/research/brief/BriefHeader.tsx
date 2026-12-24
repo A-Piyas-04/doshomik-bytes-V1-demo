@@ -3,23 +3,23 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import type { LearnFirst, PaperDetail } from '@/api/types';
 import { useLang, useT } from '@/i18n';
-import { readableOn, useArea, type ColorBlock } from '@/theme/area';
+import { useArea, type ColorBlock } from '@/theme/area';
 import { BlockScope, useColors } from '@/theme/theme';
 import { layout, motion, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Tag } from '@/ui/Bits';
-import { BookOpen } from '@/ui/icons';
-import { BLOCK, RaisedTap } from '@/ui/Raised';
+import { BLOCK } from '@/ui/Raised';
 import { Tap } from '@/ui/Tap';
 import { AreaGlyph, fieldName } from '../../fields';
+import { KeyConceptsLink } from '../KeyConceptsLink';
 
 /**
  * The header of a paper with a brief (owner's layout, 13 Dec 2026): one compact washed block.
  * - The area and venue, then the title in the app's sans (not the serif), sized for a phone.
- * - Beside the title, "Before you read" as a small raised square tile, no count (owner, 13
- *   Dec 2026), so the block ends right at the title.
+ * - Under it, "Key concepts" as an icon and words, marked optional (24 Dec 2026; it was a square
+ *   "Before you read" tile beside the title), so the title has the full width.
  * No authors and no arXiv id (owner: "don't need these"). The Abstract page and PDF links moved to
- * the options menu; "Open paper" stays in the bottom bar.
+ * the options menu; "Open paper" is in the page's header and at the end of the Summary.
  * Papers without a brief keep their own header (PaperScreen).
  * The same in both themes: in dark the block and all on it take the light palette (BlockScope).
  */
@@ -43,7 +43,7 @@ function BriefHeroBody({ paper, paint, learnFirst, onLearnFirst }: BriefHeroProp
   const lang = useLang();
   const colors = useColors();
   const areaInk = useArea(paper.field.slug).ink;
-  const lf = learnFirst && learnFirst.total > 0 ? learnFirst : null;
+  const hasConcepts = !!learnFirst && learnFirst.total > 0;
 
   return (
     <View style={[styles.hero, { backgroundColor: paint.face, borderBottomColor: paint.edge }]}>
@@ -60,28 +60,10 @@ function BriefHeroBody({ paper, paint, learnFirst, onLearnFirst }: BriefHeroProp
         {paper.is_new ? <Tag label={t('common.new')} tone="highlight" /> : paper.is_trending ? <Tag label={t('common.trending')} tone="highlight" /> : null}
       </View>
 
-      <View style={styles.titleRow}>
-        <AppText variant="headline" accessibilityRole="header" style={styles.title}>
-          {paper.title}
-        </AppText>
-        {lf ? (
-          <RaisedTap
-            onPress={onLearnFirst}
-            face={colors.surface}
-            edge={colors.text}
-            style={styles.ready}
-            accessibilityLabel={t('paper.beforeRead')}
-            accessibilityHint={t('lf.title')}
-          >
-            <View style={[styles.badge, { backgroundColor: colors.text }]}>
-              <BookOpen size={18} weight="fill" color={colors.surface} />
-            </View>
-            <AppText variant="label" weight="bold" align="center" numberOfLines={2} style={styles.readyLabel}>
-              {t('paper.beforeRead')}
-            </AppText>
-          </RaisedTap>
-        ) : null}
-      </View>
+      <AppText variant="headline" accessibilityRole="header">
+        {paper.title}
+      </AppText>
+      {hasConcepts ? <KeyConceptsLink onPress={onLearnFirst} soft={paint.soft} /> : null}
     </View>
   );
 }
@@ -89,8 +71,6 @@ function BriefHeroBody({ paper, paint, learnFirst, onLearnFirst }: BriefHeroProp
 export interface BriefTabOption<T extends string> {
   value: T;
   label: string;
-  /** A small amber label floating on the tab's top edge ("Trial" on Breakdown, demo only). */
-  badge?: string;
 }
 
 const EASE = Easing.out(Easing.cubic);
@@ -102,8 +82,6 @@ const TRACK = 3;
  */
 const TAB_HEIGHT = 35;
 const TAB_SLOP = { top: 5, bottom: 5 } as const;
-/** How far a tab's top sits below the bar's: the bar's padding, the track's border and its padding. */
-const TAB_TOP = space.xs + 2 + 1 + TRACK;
 
 /**
  * The brief's tabs: the labels alone, no icons (owner, 14 Dec 2026: "only the names"), on a soft grey
@@ -136,7 +114,7 @@ export function BriefTabs<T extends string>({ options, value, onChange }: { opti
   const pill = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
 
   return (
-    <View style={[styles.tabBar, { backgroundColor: colors.surface, borderBottomColor: colors.divider }]}>
+    <View style={styles.tabBar}>
       <View accessibilityRole="tablist" style={[styles.tabRow, { backgroundColor: colors.elevated, borderColor: colors.border }]} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
         {segment ? (
           <Animated.View pointerEvents="none" style={[styles.pillSlot, { width: segment }, pill]}>
@@ -152,13 +130,6 @@ export function BriefTabs<T extends string>({ options, value, onChange }: { opti
               <AppText variant="caption" weight={selected ? 'bold' : 'semibold'} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ color: tint }}>
                 {option.label}
               </AppText>
-              {option.badge ? (
-                <View pointerEvents="none" style={[styles.badgeTag, { backgroundColor: colors.highlight, borderColor: colors.surface }]}>
-                  <AppText variant="tiny" weight="bold" style={[styles.badgeText, { color: readableOn(colors.highlight) }]}>
-                    {option.badge}
-                  </AppText>
-                </View>
-              ) : null}
             </Tap>
           );
         })}
@@ -168,18 +139,12 @@ export function BriefTabs<T extends string>({ options, value, onChange }: { opti
 }
 
 const styles = StyleSheet.create({
-  hero: { paddingHorizontal: layout.screenPadding, paddingTop: space.md, paddingBottom: space.lg, gap: space.sm, borderBottomWidth: BLOCK.bottom },
+  hero: { paddingHorizontal: layout.screenPadding, paddingTop: space.xs, paddingBottom: space.md, gap: space.sm, borderBottomWidth: BLOCK.bottom },
   metaLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
   areaPill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: radius.xs, paddingHorizontal: 6, height: 22 },
   venue: { letterSpacing: 0.8, textTransform: 'uppercase' },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  title: { flex: 1 },
-  // A small square tile beside the title, black and white only (owner): a white face on a solid ink
-  // rim and ledge, the book in a round ink badge, the label under it (up to two lines). No count.
-  ready: { width: 92, minHeight: 92, alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: space.xs, paddingVertical: space.sm, borderWidth: 2 },
-  badge: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  readyLabel: { fontSize: 12, lineHeight: 15 },
-  tabBar: { paddingHorizontal: layout.screenPadding, paddingVertical: space.xs + 2, borderBottomWidth: StyleSheet.hairlineWidth },
+  // The page draws the rule under it, below the reading progress when that shows.
+  tabBar: { paddingHorizontal: layout.screenPadding, paddingVertical: space.xs + 1 },
   // A soft grey track, so the unselected tabs sit on something and the white bar isn't all white.
   // Corners scaled with the bar (12 → 10, the pill 8 → 6) so it keeps its shape.
   tabRow: { flexDirection: 'row', padding: TRACK, borderRadius: 10, borderWidth: 1 },
@@ -187,8 +152,4 @@ const styles = StyleSheet.create({
   pill: { flex: 1, borderRadius: 6, borderWidth: 1.5, borderBottomWidth: 3 },
   // A label alone, the text a touch above centre to sit on the pill's ledge.
   tab: { flex: 1, minHeight: TAB_HEIGHT, alignItems: 'center', justifyContent: 'center', paddingTop: space.xs + 1, paddingBottom: space.sm },
-  // Floats over the tab's top-right corner, its top flush with the bar's, ringed in the bar's
-  // colour so it reads as lifted off the track. A badge's 4 dp corners (radius.xs), not a pill.
-  badgeTag: { position: 'absolute', top: -TAB_TOP, right: space.xs, paddingHorizontal: 5, paddingVertical: 1, borderRadius: radius.xs, borderWidth: 1 },
-  badgeText: { textTransform: 'uppercase', letterSpacing: 0.6 },
 });

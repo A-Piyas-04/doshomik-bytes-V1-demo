@@ -43,6 +43,7 @@ function RootStack() {
         <Stack.Screen name="edit-profile" options={stackOptions({ presentation: 'fullScreenModal', animation: 'slide_from_bottom', background: colors.bg })} />
         <Stack.Screen name="reels" options={stackOptions({ animation: 'slide_from_right', background: '#000' })} />
         <Stack.Screen name="reel/[id]" options={stackOptions({ animation: 'fade', background: '#000' })} />
+        <Stack.Screen name="breakdown/[id]" options={stackOptions({ animation: 'slide_from_right', background: '#000' })} />
         <Stack.Screen name="viewer" options={stackOptions({ presentation: 'transparentModal', animation: 'fade' })} />
       </Stack>
       <ToastHost />
@@ -87,4 +88,6 @@ export default function RootLayout() {
   );
 }
 
-const styles = StyleSheet.create({ root: { flex: 1 } });
+// Clipped: a page sliding in from the right is overflow to a phone's browser, which widened and
+// doubled the whole layout for a moment and so lost the scroll position of the page below.
+const styles = StyleSheet.create({ root: { flex: 1, overflow: 'hidden' } });

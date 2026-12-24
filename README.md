@@ -11,7 +11,7 @@ blocks, posts with photos and reels, a new profile photo, practice answers, quiz
 progress, XP, levels and titles, notifications, paper saves, notes and reading steps, and search.
 
 Content: 58 posts and reels, 59 lessons, 13 courses, 62 quizzes, and two papers, InstructGPT and
-the student-dropout paper (Dermol & Skrbinjek 2026), each with its five Breakdown section videos. The visitor is
+the student-dropout paper (Dermol & Skrbinjek 2026), each with its five section videos. The visitor is
 the seeded `admin` account.
 
 ## Run it
@@ -94,11 +94,9 @@ app screens ──▶ src/api/client.ts ──▶ src/demo/router.ts ──▶ h
   Timeline,PaperRow,FieldTabs,FieldSwipe}.tsx`, `src/api/types.ts` (`Step.external_url`), and the
   `roadmap.openOutside` string in `src/i18n/en.ts` and `bn.ts`.
 - **Paper tabs (demo only, 21 Dec 2026).** No Connections tab: a paper with a brief has Video |
-  Breakdown | Summary, one without has Summary | Discussion. The Breakdown tab carries a small amber
-  "Trial" badge floating on its top-right corner (`BriefTabOption.badge`). Files that differ from
-  `apps/mobile` for this: `src/features/research/PaperScreen.tsx`,
-  `src/features/research/brief/BriefHeader.tsx`, and the `paper.tabTrial` string in
-  `src/i18n/en.ts` and `bn.ts`.
+  Summary, one without has Summary | Discussion. The section videos open from the play buttons in
+  the Summary, as in the app (24 Dec 2026: the Breakdown tab and its "Trial" badge are gone). The
+  file that differs from `apps/mobile` for this: `src/features/research/PaperScreen.tsx`.
 - **The mock** (`src/demo/`) is a port of `apps/api`'s logic: visibility and privacy rules,
   pagination, validation errors, XP rules with daily caps in Dhaka time, level-ups and titles,
   practice streaks, quiz scoring, learn-first readiness, search ranking and suggestions. A request

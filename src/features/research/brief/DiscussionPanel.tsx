@@ -30,7 +30,7 @@ const GLIDE = LinearTransition.duration(240);
  * the page, with the composer focused when you came to write. The newest comments show here with
  * Reply and the long-press menu (delete yours, report others'); rows fade in and out.
  */
-export function DiscussionPanel({ paperId }: { paperId: string }) {
+export function DiscussionPanel({ paperId, bottomInset = 0 }: { paperId: string; /** Kept clear under the section: the floating tab bar's height. */ bottomInset?: number }) {
   const t = useT();
   const colors = useColors();
   const thread: Thread = { kind: 'papers', id: paperId };
@@ -44,7 +44,7 @@ export function DiscussionPanel({ paperId }: { paperId: string }) {
 
   return (
     <>
-      <Animated.View entering={slabEntering(5)} style={[styles.section, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
+      <Animated.View entering={slabEntering(5)} style={[styles.section, { backgroundColor: colors.surface, borderTopColor: colors.border, paddingBottom: space.lg + bottomInset }]}>
         <View style={styles.column}>
           <View style={styles.head}>
             <AppText variant="headline" accessibilityRole="header">
@@ -127,7 +127,7 @@ function ComposerRow({ onPress }: { onPress: () => void }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   // Full bleed: the page surface from edge to edge, down to the bottom bar.
-  section: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space.lg, paddingBottom: space.x4 },
+  section: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space.lg },
   column: { width: '100%', maxWidth: layout.maxTextWidth, alignSelf: 'center' },
   head: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm, paddingHorizontal: layout.screenPadding, marginBottom: space.md },
   composer: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: layout.screenPadding, paddingBottom: space.sm },

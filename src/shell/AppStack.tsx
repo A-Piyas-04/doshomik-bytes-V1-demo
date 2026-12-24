@@ -48,7 +48,9 @@ export function stackOptions({ animation = 'slide_from_right', presentation = 'c
     presentation: transparent ? 'transparentModal' : 'card',
     // No edge swipe with a mouse; the back button and the browser's Back animate instead.
     gestureEnabled: false,
-    cardStyle: { backgroundColor: transparent ? 'transparent' : (background ?? 'transparent') },
+    // A card as large as the window gets only a minimum height from the web stack, so that the document
+    // can scroll it; our screens scroll inside themselves, so they need the height itself.
+    cardStyle: { height: '100%', backgroundColor: transparent ? 'transparent' : (background ?? 'transparent') },
     ...(transparent ? { cardOverlayEnabled: false } : null),
   };
   return options as unknown as ScreenOptions;

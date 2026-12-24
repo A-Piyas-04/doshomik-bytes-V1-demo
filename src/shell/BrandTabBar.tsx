@@ -1,8 +1,8 @@
 import { usePathname } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useMe } from '@/api/social';
 import { UploadBanner } from '@/features/create/UploadBanner';
 import { useT, type MessageKey } from '@/i18n';
@@ -14,6 +14,7 @@ import { BookOpen, Flask, House, MagnifyingGlass, type IconComponent } from '@/u
 import { usePop } from '@/ui/Pop';
 import { Tap } from '@/ui/Tap';
 import { OfflineBanner } from './OfflineBanner';
+import { setTabBarHidden, tabBarHidden } from './tabBarScroll';
 
 const TABS: Record<string, { label: MessageKey; icon?: IconComponent }> = {
   '(home)': { label: 'tab.home', icon: House },
@@ -25,6 +26,13 @@ const TABS: Record<string, { label: MessageKey; icon?: IconComponent }> = {
 
 /** A practice session is a focused task with its own close button and a footer action: no tab bar under it. */
 const FOCUSED = /\/practice\/session$/;
+
+/**
+ * Pages the bar floats over instead of taking space from, so it can slide away as you read
+ * (shell/tabBarScroll). They keep its height clear at their own end. The section videos cover the
+ * tabs, and count so the paper under them keeps its size.
+ */
+const FLOATING = /^\/(paper|breakdown)\/[^/]+$/;
 
 /**
  * The bottom bar: five tabs with labels (icons alone make people guess). The active tab gets the
@@ -41,6 +49,13 @@ export function BrandTabBar({ state, emitter, navigateToTab, insets }: BottomTab
   const pathname = usePathname();
   const active = colors.text;
   const idle = colors.textTertiary;
+  const floating = FLOATING.test(pathname);
+  const height = layout.tabBarHeight + insets.bottom;
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: tabBarHidden.get() * height }] }));
+  // Any other page has its bar.
+  useEffect(() => {
+    if (!floating) setTabBarHidden(false);
+  }, [floating]);
 
   if (FOCUSED.test(pathname)) {
     return (
@@ -52,7 +67,8 @@ export function BrandTabBar({ state, emitter, navigateToTab, insets }: BottomTab
   }
 
   return (
-    <View>
+    // Reaching a tab with the keyboard (web) brings the bar back.
+    <Animated.View onFocus={() => setTabBarHidden(false)} style={[floating ? styles.floating : null, slide]}>
       <UploadBanner />
       <OfflineBanner />
       <View
@@ -88,7 +104,7 @@ export function BrandTabBar({ state, emitter, navigateToTab, insets }: BottomTab
           );
         })}
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -123,6 +139,7 @@ function TabButton({ label, focused, tint, onPress, onLongPress, children }: Tab
 }
 
 const styles = StyleSheet.create({
+  floating: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   bar: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth },
   tab: { flex: 1, height: layout.tabBarHeight, alignItems: 'center', justifyContent: 'center', gap: space.xs },
   // The ring sits outside the 24 dp picture without growing its box, so every label lines up.

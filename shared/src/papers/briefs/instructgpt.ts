@@ -20,6 +20,12 @@ export const instructgptBrief: PaperBrief = {
     minutes: { min: 1, max: 2 },
     beats: ['Why GPT-3 ignored what people asked', 'Three rounds of human teaching', 'What got better, and what didn’t'],
   },
+  // §1, p. 3: outputs of the 1.3B InstructGPT are preferred to the 175B GPT-3's, "despite having over 100x fewer parameters".
+  takeaway: {
+    figure: '100× smaller',
+    text: 'Taught by people, a tiny model gave answers people liked **better than GPT‑3’s**.',
+    source: { label: '§1', page: 3 },
+  },
   sections: [
     {
       key: 'problem',
@@ -103,6 +109,8 @@ export const instructgptBrief: PaperBrief = {
         {
           kind: 'bars',
           title: 'People preferred InstructGPT',
+          meaning: 'Against GPT-3, people picked its answer about **85 times in 100**.',
+          note: 'All models here have 175B parameters. ± is the margin of error.',
           max: 100,
           reference: { value: 50, label: 'Tie' },
           // §4.1, p. 11 (85 ± 3, 71 ± 4) and p. 13 (FLAN 78 ± 4, T0 79 ± 4); all the 175B models.
@@ -115,13 +123,35 @@ export const instructgptBrief: PaperBrief = {
           source: { label: '§4.1', page: 11 },
         },
         {
-          kind: 'findings',
-          // All from §1, p. 3.
+          kind: 'compare',
+          title: 'Made-up facts',
+          relation: 'change',
+          // §1, p. 3: a 21% against a 41% hallucination rate, on closed-domain tasks.
           items: [
-            { value: '100×', text: 'A **1.3B** InstructGPT beat the **175B** GPT-3.' },
-            { value: '÷2', text: 'Made-up facts cut by half: **41%\u00A0→\u00A021%**.' },
-            { value: '≈25%', text: 'Less toxic, but only when asked to be respectful.' },
-            { value: 'Tax', text: 'Some benchmark scores dropped: the **alignment tax**.' },
+            { label: 'GPT-3', value: 41, display: '41%' },
+            { label: 'InstructGPT', value: 21, display: '21%', emphasis: true },
+          ],
+          text: 'About **half** as many, on tasks that give the model the facts to use.',
+          source: { label: '§1', page: 3 },
+        },
+        {
+          kind: 'compare',
+          title: 'Size of the models',
+          relation: 'versus',
+          // §1, p. 3.
+          items: [
+            { label: 'GPT-3', value: 175, display: '175B' },
+            { label: 'InstructGPT', value: 1.3, display: '1.3B', emphasis: true },
+          ],
+          text: 'Even at this size, people preferred **InstructGPT**. B is billions of parameters.',
+          source: { label: '§1', page: 3 },
+        },
+        {
+          kind: 'findings',
+          // Both from §1, p. 3.
+          items: [
+            { value: '≈25%', text: 'Fewer toxic replies than GPT-3, but only when asked to be respectful.' },
+            { value: 'Cost', text: 'Some benchmark scores dropped: the **alignment tax**.' },
           ],
         },
       ],

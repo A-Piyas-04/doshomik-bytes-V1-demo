@@ -45,6 +45,7 @@ export function LessonVideo({
   aspect,
   tint,
   autoPlay = false,
+  stage,
 }: {
   uri: string;
   poster: string | null;
@@ -53,6 +54,12 @@ export function LessonVideo({
   tint?: { fill: string; on: string };
   /** Start playing as soon as it mounts: for a player put in place of a poster the reader just tapped. */
   autoPlay?: boolean;
+  /**
+   * The box to fit in, for a page that is all video (a paper's section videos): the picture takes as
+   * much of it as its shape allows, the controls start hidden, the poster holds until the first
+   * frame, and there is no full-screen button, since the page already is one.
+   */
+  stage?: { width: number; height: number };
 }) {
   const t = useT();
   const theme = useColors();
@@ -60,7 +67,7 @@ export function LessonVideo({
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [available, setAvailable] = useState(0);
-  const width = Math.min(available, screenHeight * 0.7 * aspect);
+  const width = stage ? Math.min(stage.width, stage.height * aspect) : Math.min(available, screenHeight * 0.7 * aspect);
   const height = width / aspect;
 
   const player = useVideoPlayer(uri, (p) => {
@@ -78,7 +85,7 @@ export function LessonVideo({
   const [volume, setVolume] = useState(1);
   const [speed, setSpeed] = useState<number>(1);
   const [fullscreen, setFullscreen] = useState(false);
-  const [shown, setShown] = useState(true);
+  const [shown, setShown] = useState(!stage);
   // Bumped by every control use, so the hide timer starts over from the last touch.
   const [poke, setPoke] = useState(0);
   const [scrubbing, setScrubbing] = useState(false);
@@ -122,6 +129,15 @@ export function LessonVideo({
     const timer = setTimeout(() => setShown(false), HIDE_AFTER_MS);
     return () => clearTimeout(timer);
   }, [shown, playing, scrubbing, poke]);
+
+  // On a stage the controls start hidden. If it hasn't started by itself (a browser that blocks
+  // sound, a slow connection), bring them up, so there is a button to press and a spinner to see.
+  const waiting = !!stage && !playing && !ended && time === 0;
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => setShown(true), 1200);
+    return () => clearTimeout(timer);
+  }, [waiting]);
 
   useEffect(() => {
     if (!skipFlash) return;
@@ -272,6 +288,7 @@ export function LessonVideo({
     return (
       <View style={{ width: w, height: h, backgroundColor: '#000', overflow: 'hidden' }}>
         <VideoView player={player} style={{ width: w, height: h }} contentFit="contain" nativeControls={false} />
+        {waiting && started && poster ? <Image source={{ uri: poster }} style={StyleSheet.absoluteFill} contentFit="contain" pointerEvents="none" /> : null}
 
         {!started && poster ? (
           <Tap style={[StyleSheet.absoluteFill, styles.center]} feedback="none" accessibilityLabel={t('learn.playVideo')} onPress={start}>
@@ -358,13 +375,15 @@ export function LessonVideo({
                         {speed}×
                       </AppText>
                     </Tap>
-                    <Tap
-                      style={styles.tool}
-                      accessibilityLabel={full ? t('learn.video.exitFullscreen') : t('learn.video.fullscreen')}
-                      onPress={full ? exitFullscreen : enterFullscreen}
-                    >
-                      {full ? <CornersIn size={22} color={WHITE} /> : <CornersOut size={22} color={WHITE} />}
-                    </Tap>
+                    {stage ? null : (
+                      <Tap
+                        style={styles.tool}
+                        accessibilityLabel={full ? t('learn.video.exitFullscreen') : t('learn.video.fullscreen')}
+                        onPress={full ? exitFullscreen : enterFullscreen}
+                      >
+                        {full ? <CornersIn size={22} color={WHITE} /> : <CornersOut size={22} color={WHITE} />}
+                      </Tap>
+                    )}
                   </View>
                 </View>
               </View>
