@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/theme/theme';
 import { SegmentedTabs } from '@/ui/SegmentedTabs';
 import { ResearchSearch } from '../research/search/ResearchSearch';
@@ -20,7 +19,6 @@ type Section = 'discover' | 'explore' | 'trails' | 'library';
 export function ResearchV2({ leading }: { leading?: ReactNode }) {
   const t = useRxT();
   const colors = useColors();
-  const insets = useSafeAreaInsets();
   const [section, setSection] = useState<Section>('discover');
   const [opened, setOpened] = useState<Record<Section, boolean>>({ discover: true, explore: false, trails: false, library: false });
 
@@ -32,7 +30,7 @@ export function ResearchV2({ leading }: { leading?: ReactNode }) {
   const pane = (name: Section, node: ReactNode) => (opened[name] ? <View style={[styles.flex, section !== name && styles.hidden]}>{node}</View> : null);
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.bg, paddingTop: insets.top }]}>
+    <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <ResearchSearch title={t('rx.title')} leading={leading}>
         <SegmentedTabs
           options={[

@@ -11,6 +11,7 @@ import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Bell, FilmSlate, PlusSquare, type IconComponent } from '@/ui/icons';
 import { usePop } from '@/ui/Pop';
+import { headerBand } from '@/ui/ScreenHeader';
 import { Tap } from '@/ui/Tap';
 
 const LOCKUPS = {
@@ -30,8 +31,8 @@ const SIDE = TARGET * 2 + space.xs;
  * Home's header: Create on the left, the wordmark in the middle (in the app's language), Reels and
  * Notifications on the right. Reels is a page of its own, opened from here (owner, 5 Dec 2026:
  * Research took its place in the tab bar). The language is chosen in Settings only (owner, the
- * same day: the switch left the header). Glyphs line up with the 16 dp content edge; a hairline
- * under the header starts the feed's first sheet.
+ * same day: the switch left the header). Glyphs line up with the 16 dp content edge; the
+ * shared header band sets it apart from the feed.
  */
 export function HomeHeader({ onCreate }: { onCreate: () => void }) {
   const { scheme, colors } = useTheme();
@@ -42,7 +43,7 @@ export function HomeHeader({ onCreate }: { onCreate: () => void }) {
   const count = unread.data ?? 0;
 
   return (
-    <View style={[styles.bar, { paddingTop: insets.top, backgroundColor: colors.bg, borderBottomColor: colors.border }]}>
+    <View style={headerBand(colors, insets.top)}>
       <View style={styles.row}>
         <View style={styles.side}>
           <HeaderIcon icon={PlusSquare} label={t('header.create')} onPress={onCreate} />
@@ -67,7 +68,7 @@ function HeaderIcon({ icon: Icon, label, onPress, badge = 0 }: { icon: IconCompo
         <Icon size={GLYPH} color={colors.text} />
       </Animated.View>
       {badge > 0 ? (
-        <View style={[styles.badge, { backgroundColor: colors.alert, borderColor: colors.bg }]} pointerEvents="none">
+        <View style={[styles.badge, { backgroundColor: colors.alert, borderColor: colors.header }]} pointerEvents="none">
           <AppText variant="micro" weight="bold" style={styles.badgeText}>
             {badge > 9 ? '9+' : String(badge)}
           </AppText>
@@ -78,7 +79,6 @@ function HeaderIcon({ icon: Icon, label, onPress, badge = 0 }: { icon: IconCompo
 }
 
 const styles = StyleSheet.create({
-  bar: { borderBottomWidth: StyleSheet.hairlineWidth },
   row: {
     height: layout.headerHeight,
     flexDirection: 'row',

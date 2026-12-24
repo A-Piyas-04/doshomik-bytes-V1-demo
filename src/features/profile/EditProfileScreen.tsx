@@ -18,6 +18,7 @@ import { KeyboardView } from '@/ui/Keyboard';
 import { Tap } from '@/ui/Tap';
 import { TextField } from '@/ui/TextField';
 import { toast } from '@/ui/Toast';
+import { headerBand } from '@/ui/ScreenHeader';
 
 /** Edit profile: name, bio and photo. The username and email change in the account phase (later). */
 export function EditProfileScreen() {
@@ -75,9 +76,9 @@ function EditProfileForm({ account }: { account: Account }) {
     );
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.surface, paddingTop: insets.top }]}>
-      <View style={[styles.header, { borderBottomColor: colors.divider }]}>
-        <Button label={t('common.cancel')} kind="ghost" size="sm" onPress={() => router.back()} />
+    <View style={[styles.root, { backgroundColor: colors.surface }]}>
+      <View style={[styles.header, headerBand(colors, insets.top), { height: insets.top + layout.headerHeight }]}>
+        <Button label={t('common.cancel')} kind="secondary" size="sm" onPress={() => router.back()} />
         <AppText variant="bodyStrong" style={styles.title}>
           {t('ep.title')}
         </AppText>
@@ -108,7 +109,7 @@ function EditProfileForm({ account }: { account: Account }) {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center' },
-  header: { height: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.sm, borderBottomWidth: StyleSheet.hairlineWidth },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.sm },
   title: { flex: 1, textAlign: 'center' },
   scroll: { padding: layout.screenPadding, gap: space.lg },
   photo: { alignItems: 'center', gap: space.sm, paddingVertical: space.md },

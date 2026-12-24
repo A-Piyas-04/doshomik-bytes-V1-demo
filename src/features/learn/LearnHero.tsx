@@ -152,7 +152,7 @@ function TileShell({ tone, onPress, label, children }: { tone: 'banner' | 'pract
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: space.md, paddingHorizontal: layout.screenPadding, paddingTop: space.xs, paddingBottom: space.xs },
+  row: { flexDirection: 'row', gap: space.md, paddingHorizontal: layout.screenPadding, paddingTop: space.md, paddingBottom: space.xs },
   // Each tile takes an equal share of the row: half beside the other, the whole row alone.
   half: { flex: 1, flexBasis: 0 },
   tile: { flex: 1, minHeight: 92, borderRadius: radius.lg, paddingHorizontal: space.sm + space.xxs, paddingVertical: space.sm, gap: space.xs },

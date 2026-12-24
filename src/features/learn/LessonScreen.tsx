@@ -59,7 +59,7 @@ export function LessonScreen({ id, courseId, step }: { id: string; courseId?: st
   if (item.isPending) {
     return (
       <View style={[styles.root, { backgroundColor: colors.surface }]}>
-        <ScreenHeader surface />
+        <ScreenHeader />
         <Pulse style={styles.skeleton}>
           <Bone width="30%" height={10} />
           <Bone width="80%" height={24} />
@@ -72,7 +72,7 @@ export function LessonScreen({ id, courseId, step }: { id: string; courseId?: st
     const missing = item.error instanceof ApiError && item.error.status === 404;
     return (
       <View style={[styles.root, { backgroundColor: colors.surface }]}>
-        <ScreenHeader surface />
+        <ScreenHeader />
         {missing ? <EmptyState icon={Article} message={t('post.unavailable')} /> : <ErrorState onRetry={() => void item.refetch()} />}
       </View>
     );
@@ -94,7 +94,7 @@ export function LessonScreen({ id, courseId, step }: { id: string; courseId?: st
 
   return (
     <View style={[styles.root, { backgroundColor: colors.surface }]}>
-      <ScreenHeader surface title={inCourse ? course.data!.title : t(KIND_LABEL[data.kind] ?? 'learn.lesson')} />
+      <ScreenHeader title={inCourse ? course.data!.title : t(KIND_LABEL[data.kind] ?? 'learn.lesson')} />
       <ScrollView contentContainerStyle={styles.scroll}>
         <Animated.View entering={FadeIn.duration(motion.screen)}>
           <LessonHeader item={data} position={inCourse ? { step: step!, total } : undefined} />

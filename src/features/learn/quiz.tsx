@@ -331,7 +331,7 @@ const styles = StyleSheet.create({
   verdict: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   block: { gap: space.xs },
   revisit: { flexDirection: 'row', alignItems: 'center', gap: space.xs, alignSelf: 'flex-start', minHeight: 32 },
-  progress: { paddingHorizontal: layout.screenPadding, paddingBottom: space.sm, gap: space.sm },
+  progress: { paddingHorizontal: layout.screenPadding, paddingTop: space.md, paddingBottom: space.sm, gap: space.sm },
   segments: { flexDirection: 'row', gap: space.xs },
   segment: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden' },
   segmentFill: { height: '100%' },

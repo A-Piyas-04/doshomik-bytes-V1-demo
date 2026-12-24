@@ -14,8 +14,8 @@ export type StudyView = 'courses' | 'external' | 'concepts';
 /**
  * Learn's list, one sub-tab at a time, inside Learn's scroll (under the tiles and the sticky
  * tabs). Courses: our courses. External free: free courses on other sites. Concepts: the concepts
- * that have lessons, two to a row. Each course or concept is its own raised sheet, washed in its area's colour,
- * with a gap between sheets so they never run together (owner, 5 Dec 2026).
+ * that have lessons, two to a row. Each course or concept is its own card, with a
+ * gap between cards so they never run together (owner, 5 Dec 2026).
  */
 export function StudyPane({ view, field }: { view: StudyView; field: string | undefined }) {
   const t = useT();
@@ -35,7 +35,7 @@ export function StudyPane({ view, field }: { view: StudyView; field: string | un
           {items.isError ? <ErrorState onRetry={() => void items.refetch()} /> : null}
           {!items.isPending && !items.isError && concepts.length === 0 ? <EmptyState icon={Article} message={t('learn.empty')} /> : null}
           {concepts.length ? (
-            <View style={styles.sheets}>
+            <View style={styles.grid}>
               {pairs(concepts).map(([left, right]) => (
                 <View key={left.slug ?? 'none'} style={styles.pair}>
                   <View style={styles.half}>
@@ -85,9 +85,10 @@ function groupByConcept(items: LearnItem[]): Concept[] {
 
 const styles = StyleSheet.create({
   body: { paddingTop: space.md, paddingBottom: space.x5 },
-  // The gap lives here, not on the sheets: a pressed sheet owns its top margin.
-  sheets: { paddingHorizontal: layout.screenPadding, gap: space.sm + space.xxs },
-  pair: { flexDirection: 'row', gap: space.sm },
+  // The clear space between cards, past each card's shadow.
+  sheets: { paddingHorizontal: layout.screenPadding, gap: space.md + space.xxs },
+  grid: { paddingHorizontal: layout.screenPadding, gap: space.md },
+  pair: { flexDirection: 'row', gap: space.md },
   // A plain half (no padding of its own), kept even when empty, so a lone last card keeps its size.
   half: { flex: 1, flexBasis: 0 },
 });

@@ -50,7 +50,6 @@ export function PracticeScreen() {
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <ScreenHeader
         title={t('practice.title')}
-        divider={false}
         tint={{ bg: colors.practice, fg: colors.onPractice }}
         right={<IconButton icon={ClockCounterClockwise} color={colors.onPractice} label={t('practice.history')} onPress={go.practiceHistory} />}
       />

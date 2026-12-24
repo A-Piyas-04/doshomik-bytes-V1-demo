@@ -26,6 +26,7 @@ import { FilmSlate, ImageGlyph } from '@/ui/icons';
 import { KeyboardView } from '@/ui/Keyboard';
 import { Tap } from '@/ui/Tap';
 import { toast } from '@/ui/Toast';
+import { headerBand } from '@/ui/ScreenHeader';
 import { ALL, FieldChips } from '../fields';
 import { useUploads } from './uploads';
 
@@ -136,9 +137,9 @@ export function CreatePostScreen({ kind }: { kind: Kind }) {
   const topicOptions = [{ value: NONE, label: t('te.fieldNone') }, ...(topics.data ?? []).map((tp) => ({ value: tp.slug, label: tp.name }))];
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.surface, paddingTop: insets.top }]}>
-      <View style={[styles.header, { borderBottomColor: colors.border }]}>
-        <Button label={t('common.cancel')} kind="ghost" size="sm" onPress={() => router.back()} />
+    <View style={[styles.root, { backgroundColor: colors.surface }]}>
+      <View style={[styles.header, headerBand(colors, insets.top), { height: insets.top + layout.headerHeight }]}>
+        <Button label={t('common.cancel')} kind="secondary" size="sm" onPress={() => router.back()} />
         <AppText variant="bodyStrong" style={styles.title} numberOfLines={1}>
           {title}
         </AppText>
@@ -206,7 +207,7 @@ export function CreatePostScreen({ kind }: { kind: Kind }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  header: { height: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, gap: space.sm },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.sm, gap: space.sm },
   title: { flex: 1, textAlign: 'center' },
   scroll: { paddingBottom: space.x5 },
   picker: { margin: layout.screenPadding, height: 200, borderRadius: radius.md, borderWidth: 1, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: space.sm },

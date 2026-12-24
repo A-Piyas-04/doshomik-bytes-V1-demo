@@ -166,7 +166,7 @@ export function PracticeSessionScreen({ quiz, filter }: { quiz?: string; filter:
   if (loading || failed || !questions.length) {
     return (
       <View style={[styles.root, { backgroundColor: colors.bg }]}>
-        <ScreenHeader title={title} leading="close" divider={false} />
+        <ScreenHeader title={title} leading="close" />
         {loading ? (
           <QuestionSkeleton />
         ) : failed ? (
@@ -257,7 +257,7 @@ export function PracticeSessionScreen({ quiz, filter }: { quiz?: string; filter:
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
-      <ScreenHeader title={title} leading="close" right={headerRight} divider={false} />
+      <ScreenHeader title={title} leading="close" right={headerRight} />
       <QuestionProgress total={questions.length} current={index} answered={questions.map((_, i) => answers[i]?.result.correct ?? null)} blind={exam} />
       <KeyboardView>
         <ScrollView
@@ -373,23 +373,23 @@ function Countdown({ clock, onTimeUp }: { clock: { start: number; limit: number 
     callback.current();
   }, [left]);
   const time = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-  const tone = left <= 60 ? colors.danger : colors.practiceText;
+  // The clock turns red in the last minute; the digits stay ink, which red can't match on the header.
+  const tone = left <= 60 ? colors.danger : colors.text;
   return (
     <View style={styles.countdown} accessible accessibilityLabel={t('exam.timeLeft', { time })}>
       <Clock size={16} weight="bold" color={tone} />
-      <AppText variant="mono" weight="semibold" style={{ color: tone }}>
+      <AppText variant="mono" weight="semibold">
         {time}
       </AppText>
     </View>
   );
 }
 
-/** XP earned so far in this session, in the header: gold, and small. */
+/** XP earned so far in this session, in the header: ink, and small. */
 function SessionXp({ n }: { n: number }) {
-  const colors = useColors();
   const t = useT();
   return (
-    <AppText variant="mono" weight="semibold" style={[styles.sessionXp, { color: colors.highlightText }]} accessibilityLiveRegion="polite">
+    <AppText variant="mono" weight="semibold" style={styles.sessionXp} accessibilityLiveRegion="polite">
       {t('xp.gained', { n })}
     </AppText>
   );

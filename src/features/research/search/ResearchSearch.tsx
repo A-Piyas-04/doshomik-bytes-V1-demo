@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { BackHandler, Keyboard, Platform, StyleSheet, TextInput, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { Easing, Extrapolation, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { PAPER_SEARCH_MAX_CHARS } from '@doshomik/shared';
 import { useT } from '@/i18n';
@@ -13,6 +14,7 @@ import { AppText } from '@/ui/AppText';
 import { IconButton } from '@/ui/IconButton';
 import { ArrowLeft, MagnifyingGlass, X } from '@/ui/icons';
 import { noOutline } from '@/ui/noOutline';
+import { headerBand } from '@/ui/ScreenHeader';
 import { PaperSearchPanel } from './PaperSearchPanel';
 import { usePaperSearchState } from './usePaperSearchState';
 
@@ -54,11 +56,13 @@ const TEXT_LEFT = 40;
  * A tab header whose search icon opens paper search in place: the icon widens into the search
  * field, the title gives way to a back arrow, and the page under the header cross-fades to
  * suggestions and results. Nothing navigates; closing (back arrow or Android back) plays it in
- * reverse and leaves the page as it was, scroll position included.
+ * reverse and leaves the page as it was, scroll position included. The header holds the status
+ * bar's inset, so the screen around it must not.
  */
 export function ResearchSearch({ title, leading, children }: { title: string; leading?: ReactNode; children: ReactNode }) {
   const t = useT();
   const colors = useColors();
+  const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const state = usePaperSearchState();
   const { reset } = state;
@@ -178,61 +182,63 @@ export function ResearchSearch({ title, leading, children }: { title: string; le
   const bengali = hasBengali(state.text);
   return (
     <>
-      <View style={styles.header} onLayout={onLayout}>
-        <Animated.View style={[styles.titleRow, leading ? styles.withLeading : null, titleStyle]} pointerEvents={open ? 'none' : 'box-none'} importantForAccessibility={open ? 'no-hide-descendants' : 'auto'}>
-          {/* Development only: the Research V1/V2 switch (features/research-v2). Absent otherwise. */}
-          {leading}
-          <AppText variant="display" accessibilityRole="header" style={styles.title}>
-            {title}
-          </AppText>
-        </Animated.View>
-
-        <Animated.View pointerEvents="none" style={[styles.pill, { backgroundColor: colors.surface, borderColor: colors.border }, pillStyle]} />
-
-        <Animated.View style={[styles.back, backStyle]} pointerEvents={open ? 'auto' : 'none'} importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}>
-          <IconButton icon={ArrowLeft} label={t('paperSearch.close')} onPress={hide} />
-        </Animated.View>
-
-        <Animated.View style={[styles.field, inputStyle]} pointerEvents={open ? 'auto' : 'none'} importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}>
-          <Animated.View style={[styles.fieldGlyph, glyphStyle]} pointerEvents="none">
-            <MagnifyingGlass size={GLYPH_OPEN} color={colors.textTertiary} />
+      <View style={headerBand(colors, insets.top)}>
+        <View style={styles.header} onLayout={onLayout}>
+          <Animated.View style={[styles.titleRow, leading ? styles.withLeading : null, titleStyle]} pointerEvents={open ? 'none' : 'box-none'} importantForAccessibility={open ? 'no-hide-descendants' : 'auto'}>
+            {/* Development only: the Research V1/V2 switch (features/research-v2). Absent otherwise. */}
+            {leading}
+            <AppText variant="display" accessibilityRole="header" style={styles.title}>
+              {title}
+            </AppText>
           </Animated.View>
-          {panel ? (
-            <TextInput
-              ref={input}
-              value={state.text}
-              onChangeText={state.setText}
-              onFocus={() => state.setEditing(true)}
-              onSubmitEditing={() => state.commit(state.text)}
-              submitBehavior="blurAndSubmit"
-              returnKeyType="search"
-              autoCorrect={false}
-              autoCapitalize="none"
-              maxLength={PAPER_SEARCH_MAX_CHARS}
-              placeholder={t('research.searchPlaceholder')}
-              placeholderTextColor={colors.textTertiary}
-              selectionColor={colors.accent}
-              accessibilityLabel={t('research.searchPapers')}
-              style={[noOutline, styles.input, { color: colors.text, fontFamily: fontFamily('sans', 'regular', bengali ? 'bengali' : 'latin') }]}
-            />
-          ) : null}
-          {state.text ? (
-            <IconButton
-              icon={X}
-              size={18}
-              tone="textSecondary"
-              label={t('common.clear')}
-              onPress={() => {
-                state.clear();
-                input.current?.focus();
-              }}
-            />
-          ) : null}
-        </Animated.View>
 
-        <Animated.View style={[styles.travel, travelStyle]} pointerEvents={open ? 'none' : 'auto'} importantForAccessibility={open ? 'no-hide-descendants' : 'auto'}>
-          <IconButton icon={MagnifyingGlass} size={GLYPH_CLOSED} label={t('research.searchPapers')} onPress={show} />
-        </Animated.View>
+          <Animated.View pointerEvents="none" style={[styles.pill, { backgroundColor: colors.surface, borderColor: colors.border }, pillStyle]} />
+
+          <Animated.View style={[styles.back, backStyle]} pointerEvents={open ? 'auto' : 'none'} importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}>
+            <IconButton icon={ArrowLeft} label={t('paperSearch.close')} onPress={hide} />
+          </Animated.View>
+
+          <Animated.View style={[styles.field, inputStyle]} pointerEvents={open ? 'auto' : 'none'} importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}>
+            <Animated.View style={[styles.fieldGlyph, glyphStyle]} pointerEvents="none">
+              <MagnifyingGlass size={GLYPH_OPEN} color={colors.textTertiary} />
+            </Animated.View>
+            {panel ? (
+              <TextInput
+                ref={input}
+                value={state.text}
+                onChangeText={state.setText}
+                onFocus={() => state.setEditing(true)}
+                onSubmitEditing={() => state.commit(state.text)}
+                submitBehavior="blurAndSubmit"
+                returnKeyType="search"
+                autoCorrect={false}
+                autoCapitalize="none"
+                maxLength={PAPER_SEARCH_MAX_CHARS}
+                placeholder={t('research.searchPlaceholder')}
+                placeholderTextColor={colors.textTertiary}
+                selectionColor={colors.accent}
+                accessibilityLabel={t('research.searchPapers')}
+                style={[noOutline, styles.input, { color: colors.text, fontFamily: fontFamily('sans', 'regular', bengali ? 'bengali' : 'latin') }]}
+              />
+            ) : null}
+            {state.text ? (
+              <IconButton
+                icon={X}
+                size={18}
+                tone="textSecondary"
+                label={t('common.clear')}
+                onPress={() => {
+                  state.clear();
+                  input.current?.focus();
+                }}
+              />
+            ) : null}
+          </Animated.View>
+
+          <Animated.View style={[styles.travel, travelStyle]} pointerEvents={open ? 'none' : 'auto'} importantForAccessibility={open ? 'no-hide-descendants' : 'auto'}>
+            <IconButton icon={MagnifyingGlass} size={GLYPH_CLOSED} label={t('research.searchPapers')} onPress={show} />
+          </Animated.View>
+        </View>
       </View>
 
       <View style={styles.body}>

@@ -8,6 +8,7 @@ import { tick } from '@/lib/haptics';
 import { useColors } from '@/theme/theme';
 import { layout } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { headerBand } from '@/ui/ScreenHeader';
 import { SegmentedTabs } from '@/ui/SegmentedTabs';
 import { LevelIndicator } from '../xp/LevelIndicator';
 import { ALL } from '../fields';
@@ -44,12 +45,14 @@ export function LearnScreen() {
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.bg, paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <AppText variant="display" accessibilityRole="header">
-          {t('learn.title')}
-        </AppText>
-        <LevelIndicator />
+    <View style={[styles.root, { backgroundColor: colors.bg }]}>
+      <View style={headerBand(colors, insets.top)}>
+        <View style={styles.header}>
+          <AppText variant="display" accessibilityRole="header">
+            {t('learn.title')}
+          </AppText>
+          <LevelIndicator />
+        </View>
       </View>
       <ScrollView
         stickyHeaderIndices={[1]}

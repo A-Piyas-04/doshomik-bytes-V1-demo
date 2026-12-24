@@ -363,7 +363,7 @@ function Template({ template, q, tone = 'text', style }: { template: string; q: 
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  chips: { flexGrow: 0, paddingTop: space.xs, paddingBottom: space.sm },
+  chips: { flexGrow: 0, paddingTop: space.md, paddingBottom: space.sm },
   scroll: { paddingBottom: space.x4, gap: space.xs },
   hint: { paddingHorizontal: layout.screenPadding, paddingTop: space.sm, paddingBottom: space.md },
   // The rows sit on one white sheet with the raised edge, as Research's other lists.

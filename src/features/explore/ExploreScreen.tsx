@@ -16,6 +16,7 @@ import { IconButton } from '@/ui/IconButton';
 import { MagnifyingGlass, X } from '@/ui/icons';
 import { noOutline } from '@/ui/noOutline';
 import { Tap } from '@/ui/Tap';
+import { headerBand } from '@/ui/ScreenHeader';
 import { Discover } from './Discover';
 import { useDebounced } from './parts';
 import { SearchHome, Suggestions } from './SearchHome';
@@ -85,10 +86,9 @@ export function ExploreScreen() {
   );
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.bg, paddingTop: insets.top }]}>
-      {/* On the discovery page the area chips continue this band, so one rule closes both. */}
-      <View style={[styles.searchBar, { backgroundColor: colors.surface, borderBottomColor: active ? colors.divider : 'transparent' }]}>
-        <View style={[styles.field, { backgroundColor: colors.elevated, borderColor: focused ? colors.accent : 'transparent' }]}>
+    <View style={[styles.root, { backgroundColor: colors.bg }]}>
+      <View style={[styles.searchBar, headerBand(colors, insets.top + space.xs)]}>
+        <View style={[styles.field, { backgroundColor: colors.surface, borderColor: focused ? colors.accent : 'transparent' }]}>
           <MagnifyingGlass size={18} weight="bold" color={colors.textSecondary} />
           <TextInput
             ref={input}
@@ -114,7 +114,7 @@ export function ExploreScreen() {
         </View>
         {active ? (
           <Tap onPress={cancel} hitSlop={8} style={styles.cancel}>
-            <AppText variant="label" weight="semibold" tone="accent">
+            <AppText variant="label" weight="semibold">
               {t('common.cancel')}
             </AppText>
           </Tap>
@@ -151,7 +151,7 @@ export function ExploreScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  searchBar: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth },
+  searchBar: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: layout.screenPadding, paddingBottom: space.xs },
   // 44 dp, the height of every control in the app's headers.
   field: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 44, borderRadius: radius.sm, borderWidth: 1.5, paddingLeft: space.md },
   input: { flex: 1, fontSize: 15, height: 41, paddingVertical: 0 },

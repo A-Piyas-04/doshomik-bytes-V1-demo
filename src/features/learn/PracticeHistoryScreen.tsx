@@ -75,7 +75,7 @@ export function PracticeHistoryScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
-      <ScreenHeader title={t('practice.history')} divider={false} />
+      <ScreenHeader title={t('practice.history')} />
       <View style={[styles.filter, { borderBottomColor: colors.divider }]}>
         <Segmented
           label={t('practice.historyFilter')}
@@ -198,7 +198,7 @@ function AnswerRow({ entry, expanded, onToggle }: { entry: HistoryEntry; expande
 const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
-  filter: { paddingHorizontal: layout.screenPadding, paddingBottom: space.md, borderBottomWidth: StyleSheet.hairlineWidth },
+  filter: { paddingHorizontal: layout.screenPadding, paddingVertical: space.md, borderBottomWidth: StyleSheet.hairlineWidth },
   day: { flexDirection: 'row', alignItems: 'baseline', gap: space.md, paddingHorizontal: layout.screenPadding, paddingTop: space.xxl, paddingBottom: space.sm },
   groupTop: { borderTopWidth: StyleSheet.hairlineWidth },
   // A day's answers are one white sheet: a hairline on top, the ledge under the last.

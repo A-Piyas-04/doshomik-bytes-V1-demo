@@ -31,6 +31,15 @@ export interface Palette {
    * without shadows (owner, 5 Dec 2026).
    */
   edge: string;
+  /**
+   * Every header's band (owner, 24 Dec 2026: the header must stand apart from the page). Solid
+   * silver in light, a solid grey on the black page in dark, with no border. Neutral on purpose:
+   * green, purple, red, amber, blue and yellow each already mean something. Used through
+   * `headerBand` (ui/ScreenHeader.tsx). A header with its own colour (a paper's area) keeps that.
+   */
+  header: string;
+  /** The empty part of a progress bar on the header. */
+  headerTrack: string;
   text: string;
   textSecondary: string;
   textTertiary: string;
@@ -129,6 +138,9 @@ export const palettes: Record<SchemeName, Palette> = {
     border: '#D5DDE1',
     divider: '#E4EAED',
     edge: '#BFCAD1',
+    // Silver. Ink on it is 11.9:1, textSecondary 5.5:1. Amber and teal text fall under 4:1: use ink.
+    header: '#CDD4DA',
+    headerTrack: '#FFFFFF',
     text: brand.ink,
     // 7.4:1 on the page.
     textSecondary: '#46505A',
@@ -192,6 +204,9 @@ export const palettes: Record<SchemeName, Palette> = {
     border: '#2F3336',
     divider: '#202327',
     edge: '#3A3D41',
+    // Neutral, like every grey here; textSecondary on it is 6.7:1.
+    header: '#26282B',
+    headerTrack: '#4A4E53',
     // 19.8:1 on the page, 18:1 on the surface.
     text: '#F7F9F9',
     // 9.5:1 on the page, 8.6:1 on the surface.

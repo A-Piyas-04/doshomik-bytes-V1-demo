@@ -1,7 +1,6 @@
 import { useScrollToTop } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '@/i18n';
 import { useColors } from '@/theme/theme';
 import { SegmentedTabs } from '@/ui/SegmentedTabs';
@@ -37,7 +36,6 @@ const openPaper = (paper: RxPaper) => (paper.apiId ? go.paper(paper.apiId) : rxG
 export function ResearchTab({ leading }: { leading?: ReactNode } = {}) {
   const t = useT();
   const colors = useColors();
-  const insets = useSafeAreaInsets();
   const [pane, setPane] = useState<Pane>('papers');
   const [opened, setOpened] = useState<Record<Pane, boolean>>({ papers: true, roadmaps: false });
   const papersRef = useRef<ExploreHandle>(null);
@@ -58,7 +56,7 @@ export function ResearchTab({ leading }: { leading?: ReactNode } = {}) {
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.bg, paddingTop: insets.top }]}>
+    <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <ResearchSearch title={t('tab.research')} leading={leading}>
         <SegmentedTabs
           options={[

@@ -2,15 +2,24 @@ import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState, type ReactNode } from 'react';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '@/i18n';
 import { readableOn } from '@/theme/area';
 import { useColors } from '@/theme/theme';
-import { layout, minTouch, space } from '@/theme/tokens';
+import { layout, minTouch, space, type Palette } from '@/theme/tokens';
 import { AppText } from './AppText';
 import { IconButton } from './IconButton';
 import { CaretLeft, X } from './icons';
+
+/**
+ * THE header band, for every header in the app: the tabs' own headers and ScreenHeader. A solid
+ * colour from the top of the screen (it holds the status bar's inset), with no border: the colour
+ * alone sets the header apart from the page.
+ */
+export function headerBand(colors: Palette, insetTop: number): ViewStyle {
+  return { paddingTop: insetTop, backgroundColor: colors.header };
+}
 
 interface ScreenHeaderProps {
   title?: string;
@@ -18,12 +27,8 @@ interface ScreenHeaderProps {
   leading?: 'back' | 'close' | 'none';
   onLeading?: () => void;
   right?: ReactNode;
-  /** Draw a hairline under the header. */
-  divider?: boolean;
   /** Skip the top safe-area inset (inside sheets). */
   noInset?: boolean;
-  /** Match a screen that reads on the white surface (paper, lesson). */
-  surface?: boolean;
   /** A coloured header (the paper's area): background and the colour of everything on it. */
   tint?: { bg: string; fg: string };
   /** A 44 dp bar instead of 52, for a page where reading space matters most (the paper). */
@@ -32,9 +37,9 @@ interface ScreenHeaderProps {
 
 /**
  * The header of every pushed screen: back, a left-aligned title (17 semibold), up to two actions.
- * Glyphs sit on the 16 dp content edge; the rule under it is the soft divider.
+ * Glyphs sit on the 16 dp content edge. It draws the header band, or the page's own colour (`tint`).
  */
-export function ScreenHeader({ title, leading = 'back', onLeading, right, divider = true, noInset, surface, tint, compact }: ScreenHeaderProps) {
+export function ScreenHeader({ title, leading = 'back', onLeading, right, noInset, tint, compact }: ScreenHeaderProps) {
   const colors = useColors();
   const t = useT();
   const router = useRouter();
@@ -53,10 +58,7 @@ export function ScreenHeader({ title, leading = 'back', onLeading, right, divide
 
   return (
     <View
-      style={[
-        styles.bar,
-        { paddingTop: noInset ? 0 : insets.top, backgroundColor: tint?.bg ?? (surface ? colors.surface : colors.bg), borderBottomColor: divider && !tint ? colors.divider : 'transparent' },
-      ]}
+      style={tint ? [styles.tinted, { paddingTop: noInset ? 0 : insets.top, backgroundColor: tint.bg }] : headerBand(colors, noInset ? 0 : insets.top)}
     >
       {/* A coloured header is the same light block in both themes: the clock and icons above it follow its colour. */}
       {tint ? <StatusBar style={readableOn(tint.bg) === '#000000' ? 'dark' : 'light'} /> : null}
@@ -78,7 +80,7 @@ export function ScreenHeader({ title, leading = 'back', onLeading, right, divide
 }
 
 const styles = StyleSheet.create({
-  bar: { borderBottomWidth: StyleSheet.hairlineWidth },
+  tinted: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'transparent' },
   // A 44 dp target around a 24 dp glyph: 6 dp of padding puts the glyph on the 16 dp edge.
   row: { height: layout.headerHeight, flexDirection: 'row', alignItems: 'center', paddingHorizontal: layout.screenPadding - 10 },
   rowCompact: { height: minTouch },

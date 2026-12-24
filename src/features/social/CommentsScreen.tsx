@@ -15,7 +15,7 @@ export function CommentsScreen({ thread, focus }: { thread: Thread; focus?: bool
   const colors = useColors();
   return (
     <View style={[styles.root, { backgroundColor: colors.surface }]}>
-      <ScreenHeader surface title={thread.kind === 'papers' ? t('paper.tabDiscussion') : t('comments.title')} />
+      <ScreenHeader title={thread.kind === 'papers' ? t('paper.tabDiscussion') : t('comments.title')} />
       {/* The tab bar under this screen already pads for the bottom safe area. */}
       <KeyboardView>
         <CommentThread thread={thread} focus={focus} bottomInset={0} />

@@ -13,7 +13,7 @@ import { useCountUp } from '@/ui/useCountUp';
 import { Emblem } from './Emblem';
 
 /**
- * The level in the Learn header: the level's emblem, then "Level 4" in the reward colour with the
+ * The level in the Learn header: the level's emblem, then "Level 4" in bold with the
  * XP total beside it, over a 6 dp bar to the next level. The total counts up and the bar fills when
  * XP arrives; the emblem bounces once on a new level. Opens Progress. Hidden until the first load,
  * so the header never jumps from a placeholder.
@@ -33,14 +33,14 @@ export function LevelIndicator() {
       </Animated.View>
       <View style={styles.stack}>
         <View style={styles.line}>
-          <AppText variant="label" weight="bold" style={{ color: colors.highlightText }}>
+          <AppText variant="label" weight="bold">
             {t('xp.levelN', { n: level.level })}
           </AppText>
           <AppText variant="caption" weight="medium" tone="textSecondary">
             {t('xp.amount', { n: total })}
           </AppText>
         </View>
-        <ProgressBar value={progress} height={6} />
+        <ProgressBar value={progress} height={6} track={colors.headerTrack} />
       </View>
     </Tap>
   );

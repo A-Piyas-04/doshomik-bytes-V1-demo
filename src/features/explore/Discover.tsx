@@ -89,7 +89,7 @@ export function Discover() {
       getItemType={(item) => item.kind}
       ListHeaderComponent={
         <View>
-          {/* The chips close the white band under the search box, which stands on the ledge like any sheet. */}
+          {/* The chips: a white band under the header, on the ledge like any sheet. */}
           <View style={[styles.chipBand, { backgroundColor: colors.surface, borderBottomColor: colors.edge }]}>
             <FieldChips value={area} onChange={setArea} style={styles.chips} />
           </View>
@@ -324,7 +324,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   shrink: { flexShrink: 1 },
   chipBand: { borderBottomWidth: EDGE.bottom },
-  chips: { flexGrow: 0, paddingTop: space.xxs, paddingBottom: space.md },
+  chips: { flexGrow: 0, paddingTop: space.md, paddingBottom: space.md },
   gridContent: { paddingBottom: space.x4 },
   spotlight: { marginHorizontal: layout.screenPadding, marginTop: space.lg, borderRadius: radius.lg, padding: space.lg, gap: space.xs, overflow: 'hidden', minHeight: 168 },
   // Solid, in the colour's full strength (light) or deep shade (dark): no see-through ornament.

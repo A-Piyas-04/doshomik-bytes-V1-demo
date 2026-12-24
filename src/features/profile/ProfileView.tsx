@@ -27,6 +27,7 @@ import { Emblem } from '../xp/Emblem';
 import { localName } from '../xp/xp-text';
 import { Sheet } from '@/ui/Raised';
 import { FadeInView } from '@/ui/TabSwap';
+import { headerBand } from '@/ui/ScreenHeader';
 
 const GAP = 2;
 
@@ -53,7 +54,7 @@ export function ProfileView({ userId, isTab }: { userId: string | undefined; isT
   );
 
   const top = (
-    <View style={[styles.topBar, { paddingTop: insets.top }]}>
+    <View style={[styles.topBar, headerBand(colors, insets.top), { minHeight: insets.top + layout.headerHeight }]}>
       {isTab ? <View style={styles.spacer} /> : <IconButton icon={CaretLeft} label={t('a11y.back')} onPress={() => router.back()} />}
       <AppText variant="title" numberOfLines={1} style={styles.flex} accessibilityRole="header">
         {profile?.username ?? ''}
@@ -239,7 +240,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   // The name, or the back glyph, starts on the 16 dp edge, and the gear ends on it.
   spacer: { width: layout.screenPadding - 6 - space.xs },
-  topBar: { flexDirection: 'row', alignItems: 'center', minHeight: layout.headerHeight, paddingHorizontal: 6, gap: space.xs },
+  topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, gap: space.xs },
   header: { paddingHorizontal: layout.screenPadding, paddingTop: space.lg, paddingBottom: space.lg, gap: space.md },
   // The page shows between the head's ledge and the grid.
   headerWrap: { paddingBottom: space.sm },

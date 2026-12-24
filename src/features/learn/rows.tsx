@@ -1,5 +1,6 @@
-import { createElement, memo } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { createElement, memo, type ReactNode } from 'react';
+import { StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import type { Course, LearnItem, Quiz, Ref } from '@/api/types';
 import { useFields } from '@/api/research';
 import { useRuleXp } from '@/api/xp';
@@ -7,15 +8,13 @@ import { countKey, useLang, useT } from '@/i18n';
 import { hostOf } from '@/lib/share';
 import { go } from '@/shell/nav';
 import { useArea } from '@/theme/area';
-import { useColors } from '@/theme/theme';
-import { layout, space } from '@/theme/tokens';
+import { useColors, useTheme } from '@/theme/theme';
+import { layout, radius, space } from '@/theme/tokens';
 import { type } from '@/theme/typography';
 import { AppText } from '@/ui/AppText';
 import { ArrowUpRight, CaretRight, Check } from '@/ui/icons';
 import { ProgressBar } from '@/ui/ProgressBar';
-import { RaisedTap } from '@/ui/Raised';
 import { Tap } from '@/ui/Tap';
-import { ColorCap } from '@/ui/ColorCap';
 import { AreaGlyph, fieldName } from '../fields';
 import { ExamStatus, passRule, useExamFacts } from './exam';
 import { KindCounts, kindIcon, useKindLine } from './kinds';
@@ -100,10 +99,33 @@ export function CourseProgress({ reached, total, completed, onBanner }: { reache
   );
 }
 
+/** How far a card's solid shadow sits behind it, right and down. */
+const SHADOW = 3;
+
 /**
- * A course, as its own raised sheet: a solid cap of the area's colour runs across its top
- * (ColorCap), and the 3 dp ledge lifts it off the page, so one course never runs into the next (owner,
- * 5 Dec 2026). The title is serif (courses read as editorial content, like papers), with its area
+ * The card on the Learn tab's lists (owner, 24 Dec 2026): a white face with a thin slate outline on
+ * a small solid shadow, offset right and down, never blurred. All neutral: the area's colour is only
+ * in the glyph and the area's name. In dark the face is the dark surface and the outline a grey, as
+ * a dark line would vanish on black. A press slides the card onto its shadow and back. The shadow's
+ * room is inside the card's own box, so it never eats into the gap between cards.
+ */
+function ListCard({ onPress, label, style, children }: { onPress: () => void; label: string; style: StyleProp<ViewStyle>; children: ReactNode }) {
+  const colors = useColors();
+  const { scheme } = useTheme();
+  const reduced = useReducedMotion();
+  const shift = useSharedValue(0);
+  const pressed = useAnimatedStyle(() => ({ transform: [{ translateX: shift.get() }, { translateY: shift.get() }] }));
+  const move = (to: number) => shift.set(reduced ? to : withTiming(to, { duration: 110 }));
+  return (
+    <Tap feedback="none" onPress={onPress} onPressIn={() => move(SHADOW - 1)} onPressOut={() => move(0)} accessibilityRole="button" accessibilityLabel={label} style={styles.card}>
+      <View style={[styles.shadow, { backgroundColor: scheme === 'dark' ? colors.border : colors.edge }]} />
+      <Animated.View style={[styles.face, { backgroundColor: colors.surface, borderColor: scheme === 'dark' ? colors.edge : colors.textSecondary }, style, pressed]}>{children}</Animated.View>
+    </Tap>
+  );
+}
+
+/**
+ * A course, on its own ListCard, so one course never runs into the next. The title is serif (courses read as editorial content, like papers), with its area
  * mark and name. Ours: the lesson count and what it can pay, then how far you got. Outside: the
  * site it runs on and its XP for finishing. A finished course says so in teal, on the same line.
  */
@@ -117,14 +139,12 @@ export const CourseRow = memo(function CourseRow({ course }: { course: Course })
   const reached = course.my_progress?.last_position ?? 0;
   const started = !outside && !!course.my_progress && reached > 0;
   const reward = outside ? xpOf('external_course.completed') : courseXp(course.item_count);
-  const area = useArea(course.field?.slug);
 
   return (
-    <RaisedTap onPress={() => go.course(course.id)} style={styles.sheet} accessibilityLabel={course.title}>
-      <ColorCap color={area.solid} />
+    <ListCard onPress={() => go.course(course.id)} style={styles.sheet} label={course.title}>
       <AreaMark slug={course.field?.slug} />
       <View style={styles.sheetText}>
-        <AppText variant="paperRow" numberOfLines={2}>
+        <AppText variant="paperRow" numberOfLines={3}>
           {course.title}
         </AppText>
         <AreaName slug={course.field?.slug} />
@@ -166,7 +186,7 @@ export const CourseRow = memo(function CourseRow({ course }: { course: Course })
         {started && !done ? <CourseProgress reached={reached} total={course.item_count} /> : null}
       </View>
       <CaretRight size={16} color={colors.textTertiary} style={styles.chevron} />
-    </RaisedTap>
+    </ListCard>
   );
 });
 
@@ -179,7 +199,7 @@ export interface Concept {
 }
 
 /**
- * A concept, as half of a row in the two-column grid: the same sheet and colour cap as a course, so
+ * A concept, as half of a row in the two-column grid: the same ListCard as a course, so
  * Courses and Concepts read as one family. Its area on top, then a plain sans name over the whole
  * width, then glyph counts. The name always holds two lines, so every card is the same size. Opens
  * the topic.
@@ -188,8 +208,7 @@ export const ConceptCard = memo(function ConceptCard({ concept }: { concept: Con
   const { fontScale } = useWindowDimensions();
   const area = useArea(concept.field);
   return (
-    <RaisedTap onPress={() => go.topic(concept.slug!)} style={styles.concept} accessibilityLabel={concept.name}>
-      <ColorCap color={area.solid} />
+    <ListCard onPress={() => go.topic(concept.slug!)} style={styles.concept} label={concept.name}>
       <View style={styles.conceptArea}>
         <AreaGlyph slug={concept.field} size={18} weight="duotone" color={area.ink} />
         <View style={styles.shrink}>
@@ -200,7 +219,7 @@ export const ConceptCard = memo(function ConceptCard({ concept }: { concept: Con
         {concept.name}
       </AppText>
       <KindCounts counts={concept.counts} />
-    </RaisedTap>
+    </ListCard>
   );
 });
 
@@ -280,11 +299,15 @@ export const ExamRow = memo(function ExamRow({ quiz }: { quiz: Quiz }) {
 
 const styles = StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.lg },
-  // A course sheet: inset from the screen edge, the colour cap clipped to its corners.
-  sheet: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, paddingLeft: space.sm, paddingRight: space.md, paddingTop: space.md + space.xxs, paddingBottom: space.sm + space.xxs, overflow: 'hidden' },
-  sheetText: { flex: 1, gap: space.xxs },
-  // A concept card: it fills its half of the row (StudyPane).
-  concept: { flexGrow: 1, gap: space.xs + space.xxs, paddingHorizontal: space.sm, paddingTop: space.md + space.xxs, paddingBottom: space.sm + space.xxs, overflow: 'hidden' },
+  card: { flexGrow: 1, paddingRight: SHADOW, paddingBottom: SHADOW },
+  shadow: { position: 'absolute', top: SHADOW, left: SHADOW, right: 0, bottom: 0, borderRadius: radius.md },
+  face: { flexGrow: 1, borderRadius: radius.md, borderWidth: 1 },
+  // A course card's inside.
+  sheet: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm + space.xxs, paddingHorizontal: space.md, paddingVertical: space.md },
+  sheetText: { flex: 1, gap: space.xs - 1 },
+  // A concept card's inside. Less on the right, where lines end short anyway: at 360 dp wide the
+  // longest names need that room to fit on two lines.
+  concept: { gap: space.xs + space.xxs, paddingLeft: space.sm, paddingRight: space.xxs, paddingVertical: space.sm + space.xxs },
   conceptArea: { minHeight: 20, flexDirection: 'row', alignItems: 'center', gap: space.xs + space.xxs },
   lesson: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.md, minHeight: 60 },
   mark: { width: MARK, alignItems: 'center' },
