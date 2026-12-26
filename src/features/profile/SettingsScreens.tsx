@@ -7,6 +7,7 @@ import { useBlock, useBlocks, useMe, useSavedPosts, useUpdateMe } from '@/api/so
 import type { Post } from '@/api/types';
 import { useT } from '@/i18n';
 import { usePrefs, type DevUser, type Lang, type ThemePreference } from '@/lib/prefs';
+import { loadRdFonts } from '@/theme/fonts';
 import { useColors } from '@/theme/theme';
 import { layout, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -63,10 +64,12 @@ export function SettingsScreen() {
               options={[
                 { value: 'light', label: t('set.themeLight') },
                 { value: 'dark', label: t('set.themeDark') },
+                { value: 'rd', label: t('set.themeRd'), a11yLabel: t('set.themeRdA11y') },
                 { value: 'system', label: t('set.themeSystem') },
               ]}
               value={theme}
-              onChange={(value) => setPrefs({ theme: value })}
+              // RD's heading face loads first, so the switch lands in one step with no font swap.
+              onChange={(value) => (value === 'rd' ? void loadRdFonts().then(() => setPrefs({ theme: value })) : setPrefs({ theme: value }))}
             />
           </View>
         </Sheet>

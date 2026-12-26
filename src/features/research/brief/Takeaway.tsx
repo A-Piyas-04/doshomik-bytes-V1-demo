@@ -2,8 +2,7 @@ import type { BriefTakeaway } from '@doshomik/shared/papers';
 import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useT } from '@/i18n';
-import { displayFamily } from '@/theme/fonts';
-import { ThemeScope, useColors, useTheme } from '@/theme/theme';
+import { ThemeScope, useColors, useFigureFace, useTheme } from '@/theme/theme';
 import { briefInsideDark, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { PartLabel, RichText, slabEntering, SourceChip } from './parts';
@@ -15,7 +14,8 @@ import { PartLabel, RichText, slabEntering, SourceChip } from './parts';
  */
 export function Takeaway(props: { takeaway: BriefTakeaway; pdfUrl: string | null }) {
   const { scheme } = useTheme();
-  if (scheme === 'light') return <TakeawayBody {...props} />;
+  // Light and RD draw the card in their own palette; dark borrows light's ink inside it.
+  if (scheme !== 'dark') return <TakeawayBody {...props} />;
   return (
     <ThemeScope scheme="light" colors={briefInsideDark}>
       <TakeawayBody {...props} />
@@ -26,16 +26,18 @@ export function Takeaway(props: { takeaway: BriefTakeaway; pdfUrl: string | null
 function TakeawayBody({ takeaway, pdfUrl }: { takeaway: BriefTakeaway; pdfUrl: string | null }) {
   const t = useT();
   const colors = useColors();
+  const figure = useFigureFace();
   return (
     <Animated.View entering={slabEntering(0)} style={[styles.card, { backgroundColor: colors.briefBand, borderColor: colors.briefRim }]}>
       <View style={styles.head}>
         <PartLabel>{t('brief.takeaway')}</PartLabel>
         <SourceChip source={takeaway.source} pdfUrl={pdfUrl} />
       </View>
-      <AppText variant="display" style={[styles.figure, { fontFamily: displayFamily('latin') }]}>
+      <AppText variant="display" style={[styles.figure, figure]}>
         {takeaway.figure}
       </AppText>
-      <RichText text={takeaway.text} />
+      {/* The page's one line of RD emphasis (blue Newsreader italic); plain in light and dark. */}
+      <RichText text={takeaway.text} emphasis />
     </Animated.View>
   );
 }

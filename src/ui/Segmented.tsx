@@ -9,6 +9,8 @@ import { Tap } from './Tap';
 export interface SegmentOption<T extends string> {
   value: T;
   label: string;
+  /** What a screen reader says, when the visible label is an abbreviation ("RD"). */
+  a11yLabel?: string;
 }
 
 const HEIGHT = 36;
@@ -56,7 +58,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, s
             feedback="none"
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
-            accessibilityLabel={option.label}
+            accessibilityLabel={option.a11yLabel ?? option.label}
             onPress={() => onChange(option.value)}
             style={styles.segment}
           >

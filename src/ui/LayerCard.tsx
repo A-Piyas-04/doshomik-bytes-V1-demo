@@ -4,8 +4,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useT } from '@/i18n';
 import { hasBengali } from '@/lib/script';
 import { LAYER_CARD, type ColorBlock } from '@/theme/areaColors';
-import { displayFamily } from '@/theme/fonts';
-import { useColors, useTheme } from '@/theme/theme';
+import { useColors, useDisplayFamily, useTheme } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import { AppText } from './AppText';
 import { Check } from './icons';
@@ -49,12 +48,12 @@ export function useCardPaint(): ColorBlock {
 }
 
 export function LayerCard({ paint, order = 0, title, kicker, complete = false, accessibilityLabel, band, children }: LayerCardProps) {
-  const { scheme } = useTheme();
+  const { scheme, colors } = useTheme();
   return (
     <CardPaint.Provider value={paint}>
       <Animated.View entering={FadeInDown.duration(280).delay(Math.min(order, 6) * 60)} style={styles.wrap}>
         <View style={[styles.back, { backgroundColor: paint.back, borderColor: paint.edge }]} />
-        <View style={[styles.front, { backgroundColor: LAYER_CARD.body[scheme], borderColor: paint.edge }]}>
+        <View style={[styles.front, { backgroundColor: LAYER_CARD.body[scheme], borderColor: paint.edge }, colors.cardShadow ? { boxShadow: colors.cardShadow } : null]}>
           {title ? (
             <TitleBand paint={paint} title={title} kicker={kicker} complete={complete} accessibilityLabel={accessibilityLabel} />
           ) : band ? (
@@ -75,6 +74,7 @@ export function LayerCard({ paint, order = 0, title, kicker, complete = false, a
 function TitleBand({ paint, title, kicker, complete, accessibilityLabel }: { paint: ColorBlock; title: string; kicker?: string; complete: boolean; accessibilityLabel?: string }) {
   const t = useT();
   const colors = useColors();
+  const displayFamily = useDisplayFamily();
   const bengali = hasBengali(title);
   return (
     <View

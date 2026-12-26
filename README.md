@@ -146,7 +146,9 @@ papers are kept (`DEMO_PAPERS` in the script, matching `shared/src/papers/index.
 
 1. Copy `apps/mobile/src` over `src/`, **except** `src/api/client.ts`, `src/lib/upload.ts`,
    `src/lib/upload.web.ts` and `src/demo/`, and delete `src/config.ts` again. Keep the files
-   listed under "How it works" as differing, or merge the app's changes into them.
+   listed under "How it works" as differing, or merge the app's changes into them. The RD
+   theme (below) lives only here: copying the app's `src/` over it removes RD, so merge the
+   files it lists instead of overwriting them.
 2. Copy `packages/shared` over `shared/`, keeping `shared/src/papers/index.ts` and only the two
    demo papers' files.
 3. If `apps/mobile/package.json` changed, carry its dependencies over and run `pnpm install`.
@@ -168,6 +170,64 @@ On purpose:
   nowhere.
 - Paper search matches words and prefixes. The real API adds semantic search.
 - Nobody else is online: notifications come only from the visitor's own posts and level-ups.
+
+### RD theme (demo only, 26 Dec 2026)
+
+A third theme beside Light and Dark: Settings › Theme › **RD**, an academic, editorial look
+inspired by ResearchDen, without its branding. It is saved in `prefs:v1` like the other themes and
+comes back after a reload. Light stays the default, "System" still follows the device between
+Light and Dark only, and RD is picked only by name. It was built in the demo alone, so these
+files differ from `apps/mobile`:
+
+- `package.json`, `pnpm-lock.yaml`: `@expo-google-fonts/newsreader` (RD's heading face).
+- `src/theme/tokens.ts`: `SchemeName` gains `'rd'`, with `palettes.rd`. New palette keys
+  `primary`, `onPrimary`, `primaryEdge`, `buttonOutline`, `cardShadow` and `headerRule` carry what
+  RD styles differently. In Light and Dark they hold the values those themes already used, or
+  `null`, so neither theme changes. Also `isDarkScheme` and `ColorToken`.
+- `src/theme/areaColors.ts`: every `Record<SchemeName, …>` has an RD entry. Area blocks for RD
+  come from the Light look mixed toward parchment (`withRd`), so a new area gets its RD look
+  without extra work.
+- `src/theme/fonts.ts`, `typography.ts`, `theme.tsx`: the `editorial` role (Newsreader), `rdType`,
+  `loadRdFonts()`, `useDisplayFamily()` and `useFigureFace()`.
+- `src/ui/AppText.tsx`: RD reads `rdType`. A bare figure such as "1130", "40%" or "1130 / 1400"
+  is set in JetBrains Mono. `emphasis` gives the blue Newsreader italic.
+- `src/ui/Button.tsx`, `LayerCard.tsx`, `Raised.tsx`, `ScreenHeader.tsx`, `Segmented.tsx`,
+  `IconButton.tsx`; `src/features/research/brief/` (`blocks`, `parts`, `Takeaway`, `VideoTab`);
+  `src/features/learn/htmlPage.ts`; `src/features/home/HomeHeader.tsx`;
+  `src/features/xp/Confetti.tsx`; `src/features/profile/SettingsScreens.tsx`;
+  `src/lib/prefs.ts`; `src/app/_layout.tsx`; `set.themeRd` and `set.themeRdA11y` in
+  `src/i18n/en.ts` and `bn.ts`.
+
+Decisions:
+
+- **Palette.** The brief's colours are used as given. The OKLCH accents are converted to hex
+  because React Native has no OKLCH: accent `#2A669F`, accent edge `#0E5794`, accent wash
+  `#D9EAFC`, gold `#BF9752`. The brief's muted `#6B7587` is 3.9:1 on the surface, below AA, so
+  secondary text uses `#2D3D55` and tertiary text `#5C6677` (4.8:1). The other states were added
+  at AA or better: success `#2C6C47`, danger `#A83630`, warning and gold text `#7E5D1D`.
+- **Type.** Newsreader sets headings, paper titles, course titles and screen titles. Inter stays
+  for body and UI, and JetBrains Mono for labels, years, figures and XP. Bangla keeps Noto Sans
+  Bengali, with Galada for display.
+- **Surfaces.** The primary button is solid navy with parchment text. The secondary button is
+  compact, bordered and transparent. Cards keep their 3D ledge and add a soft two-layer shadow.
+  Headers sit on the surface colour with a hairline rule. There is no glass, gradient or neon.
+- **Behaving like Light.** Code that only asks whether the theme is dark treats RD as Light, so
+  pages and components needed no copies. Lesson pages open with `data-theme="light" data-rd`, and
+  RD's variables override Light's there.
+- **No flash.** The start-up loader is always the brand colour. When RD is the saved theme, it
+  stays up until Newsreader has loaded. Picking RD in Settings loads the font before the switch.
+  Light and Dark never load Newsreader.
+- **Kept as is.** Video, reel art, figures, emblems, avatars and data-vis colours, such as the
+  difficulty dots and area accents, look the same in RD. The Practice hero's ink button keeps its
+  gold label.
+- Takeaway emphasis is wired up, but neither demo paper has a takeaway, so no demo screen
+  shows it yet.
+
+Checked (headless Chromium, 390 x 844, scripts in `E:\Projects\money\pw-shots`): all 17 main
+routes in RD. Light and Dark were captured before the change and compared pixel by pixel after
+it. They match, except Settings, which shows the new fourth option. The switch from Settings, a
+reload, the alias sheet, Bangla, and switching back to Light (which matches the old Light again)
+were also checked. Level-up was not triggered; it draws only from palette and tone-block tokens.
 
 Inherited from the app's web build (the same in `apps/mobile`; fix them there, then copy):
 

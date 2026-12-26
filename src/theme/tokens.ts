@@ -13,7 +13,19 @@
  * their own colours, in their own file (areaColors.ts).
  */
 
-export type SchemeName = 'dark' | 'light';
+/**
+ * The three themes. `rd` (26 Dec 2026, the demo) is the academic editorial theme: warm parchment
+ * surfaces, navy ink, restrained blue and gold, Newsreader headings. It is a light theme, so
+ * anything that only asks "is it dark?" treats it like light; anything keyed by scheme has its own
+ * RD value. Light and dark are unchanged by it.
+ */
+export type SchemeName = 'dark' | 'light' | 'rd';
+
+/** The palette's colour entries (every key whose value is always a colour): what a `tone` can name. */
+export type ColorToken = { [K in keyof Palette]-?: Palette[K] extends string ? K : never }[keyof Palette];
+
+/** Whether a scheme draws light words on a dark page. */
+export const isDarkScheme = (scheme: SchemeName): boolean => scheme === 'dark';
 
 export interface Palette {
   /** Page background (between cards and rows). */
@@ -114,6 +126,20 @@ export interface Palette {
   /** Unread notification dot (coral). */
   alert: string;
   scrim: string;
+  /**
+   * The primary button: its face, the words on it and the ledge under it. In light and dark these
+   * are the accent's own; RD's primary button is solid navy with parchment words, while its accent
+   * (links, progress, selection) stays blue.
+   */
+  primary: string;
+  onPrimary: string;
+  primaryEdge: string;
+  /** A secondary button's thin outline (RD); null keeps the quiet borderless fill. */
+  buttonOutline: string | null;
+  /** The soft layered shadow under raised cards (RD); null draws none (light and dark rely on the ledge). */
+  cardShadow: string | null;
+  /** A hairline under every untinted header (RD); null for none. */
+  headerRule: string | null;
 }
 
 const brand = {
@@ -192,6 +218,12 @@ export const palettes: Record<SchemeName, Palette> = {
     alert: '#EF5350',
     // Light enough that the screen under a sheet stays readable as context.
     scrim: 'rgba(21, 24, 32, 0.34)',
+    primary: brand.teal,
+    onPrimary: '#FFFFFF',
+    primaryEdge: '#075E6B',
+    buttonOutline: null,
+    cardShadow: null,
+    headerRule: null,
   },
   // Pure black, like X's "Lights out" and Instagram's dark mode (owner, 14 Dec 2026: the old ink
   // page and slate cards "read navy"; the dark mode should be solid black with white text that
@@ -261,6 +293,88 @@ export const palettes: Record<SchemeName, Palette> = {
     success: brand.mint,
     alert: '#F2545B',
     scrim: 'rgba(0, 0, 0, 0.6)',
+    primary: brand.mint,
+    onPrimary: '#000000',
+    primaryEdge: '#178692',
+    buttonOutline: null,
+    cardShadow: null,
+    headerRule: null,
+  },
+  // RD, the academic editorial theme (26 Dec 2026, demo only): a parchment page and paper cards with
+  // thin warm borders, navy ink, one restrained blue for actions and progress, one muted gold for XP
+  // and reward. From the brief's palette: bg F7F4EE, surface EFEADF, elevated E8E2D4, text 0E1B2C /
+  // 1B2A40 / 2D3D55, muted 5C6677 and 6B7587, border D8CFB7, divider E3DBC9, accent oklch(0.50 0.11
+  // 250) = #2A669F, its hover oklch(0.45 0.12 250) = #0E5794, its surface oklch(0.93 0.03 250) =
+  // #D9EAFC, gold oklch(0.70 0.10 80) = #BF9752. The rest (gold text, ochre Practice, green, red,
+  // the navy blocks) are derived on the same hues and checked for contrast (noted per value).
+  rd: {
+    bg: '#F7F4EE',
+    surface: '#EFEADF',
+    elevated: '#E8E2D4',
+    border: '#D8CFB7',
+    divider: '#E3DBC9',
+    // A deeper parchment, so the ledge reads as the paper's thickness, not a grey line.
+    edge: '#CDC2A4',
+    header: '#EFEADF',
+    headerTrack: '#D8CFB7',
+    // 14.5:1 on the surface.
+    text: '#0E1B2C',
+    // The body text: 9.2:1 on the surface.
+    textSecondary: '#2D3D55',
+    // Muted, still readable: 4.8:1 on the surface, 5.3:1 on the page. (#6B7587 is only for disabled.)
+    textTertiary: '#5C6677',
+    // 5.3:1 on the surface; parchment on it 5.8:1.
+    accent: '#2A669F',
+    onAccent: '#F7F4EE',
+    accentEdge: '#0E5794',
+    accentWash: '#D9EAFC',
+    highlight: '#BF9752',
+    highlightWash: '#F3E6C9',
+    // 5.6:1 on the surface.
+    highlightText: '#7E5D1D',
+    inverse: '#0E1B2C',
+    onInverse: '#F7F4EE',
+    inkFace: '#1B2A40',
+    inkEdge: '#050C16',
+    banner: '#0E1B2C',
+    onBanner: '#F7F4EE',
+    bannerTrack: 'rgba(247, 244, 238, 0.2)',
+    // 8.4:1 on the navy face.
+    bannerAccent: '#A2C8F0',
+    bannerFace: '#1B2A40',
+    bannerEdge: '#050C16',
+    // Practice as an ochre on the gold hue, quieter than light's yellow; navy on it 9.6:1.
+    practice: '#E3C78E',
+    onPractice: '#0E1B2C',
+    practiceDeep: '#D4B273',
+    practiceEdge: '#AF8C4F',
+    practiceWash: '#F3E9D2',
+    practiceText: '#7E5D1D',
+    // The paper brief in the parchment and gold family, navy rim.
+    briefFace: '#F6EDD9',
+    briefBand: '#E6D2A2',
+    briefDeep: '#DCC38C',
+    briefWell: '#FBF7EE',
+    briefRim: '#0E1B2C',
+    briefBack: '#BF9752',
+    briefShadow: 'rgba(14, 27, 44, 0.16)',
+    briefEmboss: '#FBF7EE',
+    // 5.4:1 on the surface.
+    like: '#B4373D',
+    danger: '#A83630',
+    warning: '#7E5D1D',
+    // 5.6:1 on the surface: correct answers and done states.
+    success: '#2C6C47',
+    alert: '#B4373D',
+    scrim: 'rgba(14, 27, 44, 0.36)',
+    // Solid navy primary buttons with parchment words (the brief), on a near-black ledge.
+    primary: '#1B2A40',
+    onPrimary: '#F7F4EE',
+    primaryEdge: '#050C16',
+    buttonOutline: '#CDC2A4',
+    // Two soft navy layers: a contact line and a short spread. No glow, no blur halo.
+    cardShadow: '0px 1px 1px rgba(14, 27, 44, 0.05), 0px 3px 8px rgba(14, 27, 44, 0.07)',
+    headerRule: '#D8CFB7',
   },
 };
 

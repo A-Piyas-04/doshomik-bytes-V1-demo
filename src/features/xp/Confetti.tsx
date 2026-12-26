@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useTheme } from '@/theme/theme';
-import { brandColors, type SchemeName } from '@/theme/tokens';
+import { brandColors, palettes, type SchemeName } from '@/theme/tokens';
 
 // Restrained: enough to read as a celebration, few enough not to fill the screen.
 const PIECES = 22;
@@ -13,6 +13,8 @@ const GRAVITY = 950;
 const COLORS: Record<SchemeName, string[]> = {
   light: [brandColors.amber, brandColors.mint, brandColors.amber, brandColors.teal],
   dark: [brandColors.amber, brandColors.mint, brandColors.amber, brandColors.snow],
+  // RD: its gold and its blue, read from the RD palette.
+  rd: [palettes.rd.highlight, palettes.rd.accent, palettes.rd.highlight, palettes.rd.inverse],
 };
 
 interface Piece {

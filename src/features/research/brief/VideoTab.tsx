@@ -4,8 +4,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import type { MediaView } from '@/api/types';
 import { LessonVideo } from '@/features/learn/LessonVideo';
 import { useT } from '@/i18n';
-import { displayFamily } from '@/theme/fonts';
-import { useColors } from '@/theme/theme';
+import { useColors, useFigureFace } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
@@ -24,6 +23,7 @@ import { PartLabel, Slab } from './parts';
  */
 export function VideoTab({ video, explainer, onReadSummary }: { video: BriefVideo; explainer: MediaView | null; onReadSummary: () => void }) {
   const t = useT();
+  const figure = useFigureFace();
   const playable = explainer?.url ? { ...explainer, url: explainer.url } : null;
   return (
     <View style={styles.wrap}>
@@ -37,7 +37,7 @@ export function VideoTab({ video, explainer, onReadSummary }: { video: BriefVide
               <PartLabel>{t('brief.videoCovers')}</PartLabel>
               {video.beats.map((beat, index) => (
                 <View key={beat} style={styles.beat}>
-                  <AppText variant="bodyStrong" style={[styles.beatNumber, { fontFamily: displayFamily('latin') }]}>
+                  <AppText variant="bodyStrong" style={[styles.beatNumber, figure]}>
                     {index + 1}
                   </AppText>
                   <AppText variant="reading" style={styles.flex}>

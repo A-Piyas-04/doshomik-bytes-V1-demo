@@ -42,6 +42,38 @@ export interface AreaColor {
 }
 
 type Looks = Record<SchemeName, AreaColor>;
+/** An area's light and dark looks, as written; its RD look is derived from the light one (`withRd`). */
+type BaseLooks = Omit<Looks, 'rd'>;
+
+// ---------- RD: every block derived from its light look, on parchment ----------
+
+/** RD's page and its ink, the two colours every RD block is mixed toward or written in. */
+const RD_PAPER = '#F7F4EE';
+const RD_INK = '#0E1B2C';
+
+/** `a` moved toward `b` by `t` (0 to 1), as an opaque hex: a quieter shade, never a see-through one. */
+function mix(a: string, b: string, t: number): string {
+  const ch = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+  return `#${[0, 1, 2]
+    .map((i) => Math.round(ch(a, i) + (ch(b, i) - ch(a, i)) * t))
+    .map((v) => v.toString(16).padStart(2, '0'))
+    .join('')
+    .toUpperCase()}`;
+}
+
+/**
+ * RD keeps every area's hue, so the colours still mean what they mean (an area, a level), but
+ * settles it onto parchment: the face and the offset layer a third of the way to the page, the deep
+ * edge kept, words in RD's navy, a parchment emboss. The badge tint goes most of the way to paper.
+ */
+function rdBlock(block: ColorBlock): ColorBlock {
+  return { ...block, face: mix(block.face, RD_PAPER, 0.3), back: mix(block.back, RD_PAPER, 0.25), text: RD_INK, emboss: RD_PAPER };
+}
+
+function withRd(looks: BaseLooks): Looks {
+  const { light } = looks;
+  return { ...looks, rd: { ...light, tint: mix(light.tint, RD_PAPER, 0.45), block: rdBlock(light.block) } };
+}
 
 // ---------- The five learn areas ----------
 
@@ -51,7 +83,7 @@ const COMPUTER_VISION_BLOCK: ColorBlock = { face: '#F7A29B', edge: '#983D39', ba
 const TRANSFORMERS_BLOCK: ColorBlock = { face: '#FACF7B', edge: '#9B6E16', back: '#F5A70F', ink: '#6F5119', text: '#151820', soft: '#474034', emboss: '#FFFFFF' };
 const LLMS_BLOCK: ColorBlock = { face: '#8AB5F7', edge: '#22529D', back: '#2A78F0', ink: '#1D3E73', text: '#151820', soft: '#2F3B4F', emboss: '#FFFFFF' };
 
-const AREAS: Record<string, Looks> = {
+const BASE_AREAS: Record<string, BaseLooks> = {
   'ml-fundamentals': {
     light: { solid: '#0E9F7A', on: '#FFFFFF', tint: '#DDF4EC', ink: '#0B6E55', block: ML_FUNDAMENTALS_BLOCK },
     dark: { solid: '#18B88E', on: '#06231B', tint: '#18B88E', ink: '#5FD6B2', block: ML_FUNDAMENTALS_BLOCK },
@@ -79,7 +111,7 @@ const AREAS: Record<string, Looks> = {
 const EXTRA_PINK_BLOCK: ColorBlock = { face: '#EA98C1', edge: '#8B3262', back: '#D9448E', ink: '#632A4C', text: '#151820', soft: '#443443', emboss: '#FFFFFF' };
 const EXTRA_BLUE_BLOCK: ColorBlock = { face: '#7BC1D6', edge: '#115F79', back: '#0F8FB5', ink: '#13485C', text: '#151820', soft: '#2B3D48', emboss: '#FFFFFF' };
 
-const EXTRAS: Looks[] = [
+const BASE_EXTRAS: BaseLooks[] = [
   {
     light: { solid: '#D9448E', on: '#FFFFFF', tint: '#FDE4F0', ink: '#A12A65', block: EXTRA_PINK_BLOCK },
     dark: { solid: '#EF5FA6', on: '#2A0517', tint: '#EF5FA6', ink: '#F7A3CC', block: EXTRA_PINK_BLOCK },
@@ -97,7 +129,18 @@ const NEUTRAL_BLOCK: ColorBlock = { face: '#F0F3F5', edge: '#91959A', back: '#E4
 const NEUTRAL: Looks = {
   light: { solid: '#E4E9EC', on: '#15181E', tint: '#EEF2F4', ink: '#3A4048', block: NEUTRAL_BLOCK },
   dark: { solid: '#2F3336', on: '#F7F9F9', tint: '#16181C', ink: '#C9CCCF', block: NEUTRAL_BLOCK },
+  // RD: plain parchment, the page's own elevated and border shades.
+  rd: {
+    solid: '#E8E2D4',
+    on: RD_INK,
+    tint: '#EFEADF',
+    ink: '#2D3D55',
+    block: { face: '#EFEADF', edge: '#A3967A', back: '#E8E2D4', ink: '#5C6677', text: RD_INK, soft: '#2D3D55', emboss: RD_PAPER },
+  },
 };
+
+const AREAS: Record<string, Looks> = Object.fromEntries(Object.entries(BASE_AREAS).map(([slug, looks]) => [slug, withRd(looks)]));
+const EXTRAS: Looks[] = BASE_EXTRAS.map(withRd);
 
 // ---------- Blocks that are not an area ----------
 
@@ -111,10 +154,14 @@ export const TONE_BLOCKS: Record<ToneName, Record<SchemeName, ColorBlock>> = {
   practice: {
     light: { face: '#F8DFA5', edge: '#9A8043', back: '#F3C55B', ink: '#6E5D38', text: '#151820', soft: '#47443D', emboss: '#FFFFFF' },
     dark: { face: '#F8DFA5', edge: '#9A8043', back: '#F3C55B', ink: '#6E5D38', text: '#151820', soft: '#47443D', emboss: '#FFFFFF' },
+    // RD: the ochre of RD's Practice, on parchment.
+    rd: { face: '#EEDFBC', edge: '#8F7442', back: '#E3C78E', ink: '#6A5530', text: RD_INK, soft: '#3F3A30', emboss: RD_PAPER },
   },
   highlight: {
     light: { face: '#F4CB78', edge: '#956A13', back: '#EBA10A', ink: '#6B4F17', text: '#151820', soft: '#463F33', emboss: '#FFFFFF' },
     dark: { face: '#F4CB78', edge: '#956A13', back: '#EBA10A', ink: '#6B4F17', text: '#151820', soft: '#463F33', emboss: '#FFFFFF' },
+    // RD: the brief's gold, oklch(0.70 0.10 80) = #BF9752, as the full layer; a pale gold face.
+    rd: { face: '#E9D6AA', edge: '#86662A', back: '#BF9752', ink: '#664C18', text: RD_INK, soft: '#3F382B', emboss: RD_PAPER },
   },
 };
 
@@ -131,14 +178,17 @@ export const LEVEL_DOTS: Record<LevelName, Record<SchemeName, { fill: string; ri
   beginner: {
     light: { fill: '#6AAE80', ring: '#4A8A5F' },
     dark: { fill: '#5E9E73', ring: '#4E8762' },
+    rd: { fill: '#6AAE80', ring: '#4A8A5F' },
   },
   intermediate: {
     light: { fill: '#DDBC5E', ring: '#AE8E36' },
     dark: { fill: '#C9AA55', ring: '#AD9045' },
+    rd: { fill: '#DDBC5E', ring: '#AE8E36' },
   },
   advanced: {
     light: { fill: '#D27373', ring: '#AA5252' },
     dark: { fill: '#C06464', ring: '#A55252' },
+    rd: { fill: '#D27373', ring: '#AA5252' },
   },
 };
 
@@ -156,6 +206,9 @@ export const PAPER_TILE: Record<SchemeName, { rim: string; ledge: string; glow: 
   // Dark: a muted warm beige (owner, 14 Dec 2026: the teal read green on black). Sand, not cream:
   // it only ever draws the rim and ledge on a black tile, never a surface.
   dark: { rim: '#3D372D', ledge: '#7A6B52', glow: null },
+  // RD: a thin navy rim and ledge, as RD draws every deliberate border; the card's soft shadow
+  // comes from the palette (`cardShadow`).
+  rd: { rim: '#2D3D55', ledge: '#2D3D55', glow: null },
 };
 
 // ---------- The layered card (ui/LayerCard) ----------
@@ -167,7 +220,7 @@ export const PAPER_TILE: Record<SchemeName, { rim: string; ledge: string; glow: 
  * idea of dark mode"). Sizes in dp.
  */
 export const LAYER_CARD = {
-  body: { light: '#FFFFFF', dark: '#0F0F0F' } satisfies Record<SchemeName, string>,
+  body: { light: '#FFFFFF', dark: '#0F0F0F', rd: '#EFEADF' } satisfies Record<SchemeName, string>,
   /** How far the back layer sits down and right. */
   back: 6,
   /** The rim around the face and the back layer. */
@@ -209,8 +262,10 @@ export interface RoadmapPaint {
 export function roadmapPaint(slug: string | null | undefined, scheme: SchemeName): RoadmapPaint {
   const { solid, on, tint, ink, block } = areaColor(slug, scheme);
   const words = { text: block.text, soft: block.soft, label: ink };
-  return scheme === 'light'
-    ? { ...words, face: tint, back: block.face, rim: block.text, fill: block.edge, track: '#FFFFFF', mark: block.edge, onMark: '#FFFFFF', chip: tint, onChip: ink }
+  // RD reads like light (a pale head on an ink rim), with parchment where light has white.
+  const paper = scheme === 'rd' ? LAYER_CARD.body.rd : '#FFFFFF';
+  return scheme !== 'dark'
+    ? { ...words, face: tint, back: block.face, rim: block.text, fill: block.edge, track: paper, mark: block.edge, onMark: scheme === 'rd' ? RD_PAPER : '#FFFFFF', chip: tint, onChip: ink }
     : { ...words, face: block.face, back: block.back, rim: block.edge, fill: block.back, track: LAYER_CARD.body.dark, mark: solid, onMark: on, chip: solid, onChip: on };
 }
 
@@ -270,5 +325,14 @@ export const PROGRESS_PAINT: Record<SchemeName, ProgressPaint> = {
     lockedHatch: '#232527',
     lockedEmblem: { fill: '#26282B', rim: '#5C6166', mark: '#868A8F', depth: '#3A3D41' },
     lock: { face: '#ABAFB3', edge: '#5C6166', glyph: '#000000' },
+  },
+  // RD: the gold layer behind the navy level card; locked tiles in the page's elevated parchment.
+  rd: {
+    heroBack: '#BF9752',
+    lockedFace: '#E8E2D4',
+    lockedEdge: '#D2C8AE',
+    lockedHatch: '#DCD4C1',
+    lockedEmblem: { fill: '#F2EEE5', rim: '#A0998A', mark: '#7C7668', depth: '#C9C1AE' },
+    lock: { face: '#2D3D55', edge: '#0E1B2C', glyph: '#F7F4EE' },
   },
 };

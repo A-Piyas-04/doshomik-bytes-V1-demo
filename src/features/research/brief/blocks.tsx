@@ -23,8 +23,7 @@ import { Image } from 'expo-image';
 import { Fragment, useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
-import { displayFamily } from '@/theme/fonts';
-import { useColors } from '@/theme/theme';
+import { useColors, useFigureFace } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { ArrowDown, ArrowRight } from '@/ui/icons';
@@ -33,7 +32,6 @@ import { RichText, Rule, SourceChip, SubLabel } from './parts';
 
 /** Numbers line up in columns. */
 const TABULAR = { fontVariant: ['tabular-nums' as const] };
-const DISPLAY = { fontFamily: displayFamily('latin') };
 
 /** One block of a section, drawn the way its kind of content reads best. */
 export function BlockView({ block, pdfUrl }: { block: BriefBlock; pdfUrl: string | null }) {
@@ -87,6 +85,7 @@ function TextPart({ block }: { block: BriefTextBlock }) {
 
 /** The research questions, each behind its "Q1" in the heading face, straight on the card. */
 function Questions({ block }: { block: BriefQuestionsBlock }) {
+  const DISPLAY = useFigureFace();
   return (
     <View style={styles.questions}>
       <SubLabel>{block.label}</SubLabel>
@@ -111,6 +110,7 @@ function Questions({ block }: { block: BriefQuestionsBlock }) {
  * data size. The nodes are outlined squares on the band yellow, so they read as a diagram.
  */
 function Flow({ block, pdfUrl }: { block: BriefFlowBlock; pdfUrl: string | null }) {
+  const DISPLAY = useFigureFace();
   const colors = useColors();
   const arrow = (
     <View style={styles.arrowRail}>
@@ -274,6 +274,7 @@ const SLIVER = 1.5;
  * the bar charts.
  */
 function Compare({ block, pdfUrl }: { block: BriefCompareBlock; pdfUrl: string | null }) {
+  const DISPLAY = useFigureFace();
   const colors = useColors();
   const max = Math.max(...block.items.map((item) => item.value));
   const side = (item: BriefCompareBlock['items'][number], index: number) => (
@@ -321,6 +322,7 @@ function GrowBar({ index, style }: { index: number; style: { width: `${number}%`
 
 /** Results as a big figure in the heading face and one line on what it means. */
 function Findings({ block }: { block: BriefFindingsBlock }) {
+  const DISPLAY = useFigureFace();
   const colors = useColors();
   return (
     <View>
@@ -369,6 +371,7 @@ function Lead({ block }: { block: BriefLeadBlock }) {
 
 /** The size of the data, big, with what it counts beside it, and where it comes from under both. */
 function Stat({ block }: { block: BriefStatBlock }) {
+  const DISPLAY = useFigureFace();
   return (
     <View style={styles.stat}>
       <View style={styles.statRow} accessible accessibilityLabel={`${block.value} ${block.title}, ${block.text}`}>
@@ -394,6 +397,7 @@ function Stat({ block }: { block: BriefStatBlock }) {
 
 /** One bar for the whole, split at the first part's share, with both counts under it. */
 function Split({ block }: { block: BriefSplitBlock }) {
+  const DISPLAY = useFigureFace();
   const colors = useColors();
   const total = block.items[0].value + block.items[1].value;
   const share = (value: number) => ((value / total) * 100).toFixed(1);
@@ -439,6 +443,7 @@ function Notes({ block }: { block: BriefNotesBlock }) {
  * branch, at any width. The branches are the only boxes, because they are the diagram's nodes.
  */
 function Fork({ block }: { block: BriefForkBlock }) {
+  const DISPLAY = useFigureFace();
   const colors = useColors();
   const line = { borderColor: colors.text };
   return (
@@ -541,6 +546,7 @@ function Top({ block }: { block: BriefTopBlock }) {
 
 /** The paper's own figure, whole and unaltered, under the number it explains. Without the file, the words still stand. */
 function Figure({ block }: { block: BriefFigureBlock }) {
+  const DISPLAY = useFigureFace();
   const colors = useColors();
   const figure = PAPER_FIGURES[block.image];
   return (

@@ -14,7 +14,7 @@ import { AchievementToast } from '@/features/xp/AchievementToast';
 import { LevelUpCelebration } from '@/features/xp/LevelUpCelebration';
 import { AppLoader } from '@/shell/AppLoader';
 import { Stack, stackOptions } from '@/shell/AppStack';
-import { fontAssets } from '@/theme/fonts';
+import { fontAssets, loadRdFonts } from '@/theme/fonts';
 import { ThemeProvider, useTheme } from '@/theme/theme';
 import { ActionSheetHost } from '@/ui/ActionSheet';
 import { KeyboardRoot } from '@/ui/Keyboard';
@@ -58,6 +58,13 @@ export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
   const prefsLoaded = usePrefs((s) => s.hydrated);
   const [cacheRestored, setCacheRestored] = useState(false);
+  // RD's heading face loads before the loader lifts when RD is the saved theme, so an RD start
+  // never shows a font swap. Light and dark never load it. Once the loader has gone it stays gone.
+  const rdTheme = usePrefs((s) => s.hydrated && s.theme === 'rd');
+  const [rdFontsReady, setRdFontsReady] = useState(false);
+  useEffect(() => {
+    if (rdTheme) void loadRdFonts().then(() => setRdFontsReady(true));
+  }, [rdTheme]);
 
   useEffect(() => {
     void loadPrefs();
@@ -70,7 +77,7 @@ export default function RootLayout() {
   }, []);
 
   // A font that fails to load must not block the app: the system font stands in.
-  const ready = (fontsLoaded || !!fontError) && prefsLoaded && cacheRestored;
+  const ready = (fontsLoaded || !!fontError) && prefsLoaded && (!rdTheme || rdFontsReady) && cacheRestored;
 
   return (
     <GestureHandlerRootView style={styles.root}>

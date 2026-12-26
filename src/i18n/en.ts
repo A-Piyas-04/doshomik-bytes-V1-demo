@@ -763,6 +763,8 @@ export const en = {
   'set.themeDark': 'Dark',
   'set.themeLight': 'Light',
   'set.themeSystem': 'System',
+  'set.themeRd': 'RD',
+  'set.themeRdA11y': 'RD, the academic editorial theme',
   'set.interests': 'Your fields',
   'set.savedPosts': 'Saved posts',
   'set.private': 'Private account',

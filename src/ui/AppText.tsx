@@ -1,19 +1,27 @@
 import { Children, isValidElement, memo, type ReactNode } from 'react';
 import { Text, type TextProps, type TextStyle } from 'react-native';
 import { splitScripts } from '@/lib/script';
-import { fontFamily, serifItalic, type FontWeightName } from '@/theme/fonts';
-import { useColors } from '@/theme/theme';
-import type { Palette } from '@/theme/tokens';
-import { type, type TypeName } from '@/theme/typography';
+import { editorialItalic, fontFamily, serifItalic, type FontWeightName } from '@/theme/fonts';
+import { useTheme } from '@/theme/theme';
+import type { ColorToken } from '@/theme/tokens';
+import { rdType, type, type TypeName } from '@/theme/typography';
 
 export interface AppTextProps extends Omit<TextProps, 'children'> {
   variant?: TypeName;
-  tone?: keyof Palette;
+  tone?: ColorToken;
   weight?: FontWeightName;
   italic?: boolean;
   align?: TextStyle['textAlign'];
+  /**
+   * RD's editorial emphasis: Newsreader italic in the accent blue, for the one line on a page that
+   * carries the point (a paper's takeaway). Light and dark ignore it.
+   */
+  emphasis?: boolean;
   children?: ReactNode;
 }
+
+/** A bare figure ("1130", "40%", "1130 / 1400"; not "8 of 23"): RD sets these in mono. */
+const FIGURE = /^[\d\s.,:/%+\u2212\u2013-]*\d[\d\s.,:/%+\u2212\u2013-]*$/;
 
 /** Plain text content, or null when children include elements (nested Text). */
 function plainText(children: ReactNode): string | null {
@@ -37,18 +45,32 @@ export const AppText = memo(function AppText({
   weight,
   italic,
   align,
+  emphasis,
   style,
   children,
   maxFontSizeMultiplier = 2,
   ...rest
 }: AppTextProps) {
-  const colors = useColors();
-  const v = type[variant];
+  const { scheme, colors } = useTheme();
+  // RD sets headings and titles in its own scale (Newsreader); the other themes never read it.
+  const rd = scheme === 'rd';
+  const v = (rd ? rdType : type)[variant];
   const w = weight ?? v.weight;
   const text = plainText(children);
+  const emphasised = rd && emphasis;
+  // RD's metrics, counts and XP read as data: a bare figure takes JetBrains Mono, whatever the variant.
+  const figure = rd && text !== null && FIGURE.test(text);
 
-  const latinFamily = italic && v.role === 'serif' ? serifItalic : fontFamily(v.role, w, 'latin');
-  const base: TextStyle = { fontSize: v.size, color: colors[tone], textAlign: align };
+  const latinFamily = emphasised
+    ? editorialItalic
+    : figure
+      ? fontFamily('mono', w, 'latin')
+      : italic && v.role === 'serif'
+        ? serifItalic
+        : italic && v.role === 'editorial'
+          ? editorialItalic
+          : fontFamily(v.role, w, 'latin');
+  const base: TextStyle = { fontSize: v.size, color: emphasised ? colors.accent : colors[tone], textAlign: align };
 
   if (text === null) {
     // Nested elements (inline links, bold spans): the outer text sets Latin metrics.

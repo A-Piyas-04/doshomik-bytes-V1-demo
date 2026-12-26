@@ -55,3 +55,21 @@ const scale = {
 
 export type TypeName = keyof typeof scale;
 export const type: Record<TypeName, TextVariant> = scale;
+
+/**
+ * RD's scale: the same sizes and roles, except the editorial ones. Screen, section and sheet titles,
+ * headlines, the page header's title and every paper or course title set in Newsreader (a size up
+ * where its smaller x-height needs it, tracking eased); a single figure (`stat`) in JetBrains Mono,
+ * as RD sets every metric. Body, labels, buttons and forms stay Inter; metadata stays mono.
+ */
+export const rdType: Record<TypeName, TextVariant> = {
+  ...scale,
+  stat: { ...scale.stat, role: 'mono', weight: 'medium', tracking: -1.5 },
+  display: { ...scale.display, size: 27, line: 32, role: 'editorial', weight: 'semibold', tracking: -0.3 },
+  paperTitle: { ...scale.paperTitle, size: 24, line: 30, role: 'editorial', weight: 'semibold', tracking: -0.2 },
+  headline: { ...scale.headline, size: 21, line: 26, role: 'editorial', weight: 'semibold', tracking: -0.2 },
+  title: { ...scale.title, size: 19, line: 24, role: 'editorial', weight: 'semibold', tracking: -0.1 },
+  paperRow: { ...scale.paperRow, size: 17, line: 22, role: 'editorial', weight: 'semibold' },
+  paperTile: { ...scale.paperTile, size: 16, line: 21, role: 'editorial', weight: 'semibold' },
+  lead: { ...scale.lead, size: 18, line: 24, role: 'editorial', weight: 'medium', tracking: 0 },
+};

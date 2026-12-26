@@ -18,6 +18,8 @@ import { CaretLeft, X } from './icons';
  * alone sets the header apart from the page.
  */
 export function headerBand(colors: Palette, insetTop: number): ViewStyle {
+  // RD draws a fine rule under the header, as an editorial page does; light and dark have none.
+  if (colors.headerRule) return { paddingTop: insetTop, backgroundColor: colors.header, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.headerRule };
   return { paddingTop: insetTop, backgroundColor: colors.header };
 }
 

@@ -8,7 +8,8 @@ import { storage } from './storage';
  * (`loadPrefs`) and written back on every change.
  */
 export type Lang = 'en' | 'bn';
-export type ThemePreference = 'dark' | 'light' | 'system';
+/** `rd` is the academic editorial theme (the demo, 26 Dec 2026); the default stays light. */
+export type ThemePreference = 'dark' | 'light' | 'rd' | 'system';
 export type DevUser = 'admin' | 'learner1' | 'learner2';
 
 interface Prefs {

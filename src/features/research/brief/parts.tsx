@@ -5,10 +5,9 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useT } from '@/i18n';
 import { openExternal } from '@/lib/share';
 import { hasBengali } from '@/lib/script';
-import { displayFamily } from '@/theme/fonts';
-import { ThemeScope, useColors, useTheme } from '@/theme/theme';
+import { ThemeScope, useColors, useDisplayFamily, useTheme } from '@/theme/theme';
 import { briefInsideDark, minTouch, radius, space } from '@/theme/tokens';
-import type { Palette } from '@/theme/tokens';
+import type { ColorToken } from '@/theme/tokens';
 import type { TypeName } from '@/theme/typography';
 import { AppText } from '@/ui/AppText';
 import { ArrowUpRight } from '@/ui/icons';
@@ -106,6 +105,7 @@ export function Slab({
  */
 export function SlabTitle({ children, align = 'center' }: { children: string; align?: 'center' | 'left' }) {
   const colors = useColors();
+  const displayFamily = useDisplayFamily();
   const bengali = hasBengali(children);
   return (
     <AppText
@@ -128,20 +128,20 @@ export function SlabTitle({ children, align = 'center' }: { children: string; al
  * Text with `**key terms**` set in bold. Everything else keeps the variant and tone, so a bold run
  * stands out by weight, never by a new colour.
  */
-export function RichText({ text, variant = 'reading', tone = 'text' }: { text: string; variant?: TypeName; tone?: keyof Palette }) {
+export function RichText({ text, variant = 'reading', tone = 'text', emphasis }: { text: string; variant?: TypeName; tone?: ColorToken; emphasis?: boolean }) {
   const parts = text.split(/\*\*(.+?)\*\*/g);
   if (parts.length === 1) {
     return (
-      <AppText variant={variant} tone={tone}>
+      <AppText variant={variant} tone={tone} emphasis={emphasis}>
         {text}
       </AppText>
     );
   }
   return (
-    <AppText variant={variant} tone={tone}>
+    <AppText variant={variant} tone={tone} emphasis={emphasis}>
       {parts.map((part, index) =>
         index % 2 === 1 ? (
-          <AppText key={index} variant={variant} weight="bold" tone={tone}>
+          <AppText key={index} variant={variant} weight="bold" tone={tone} emphasis={emphasis}>
             {part}
           </AppText>
         ) : (

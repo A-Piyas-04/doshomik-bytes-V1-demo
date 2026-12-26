@@ -1,7 +1,7 @@
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useColors } from '@/theme/theme';
-import type { Palette } from '@/theme/tokens';
+import type { ColorToken } from '@/theme/tokens';
 import type { IconComponent, IconWeight } from './icons';
 import { usePop } from './Pop';
 import { Tap } from './Tap';
@@ -13,7 +13,7 @@ export interface IconButtonProps {
   onPress?: () => void;
   onLongPress?: () => void;
   size?: number;
-  tone?: keyof Palette;
+  tone?: ColorToken;
   color?: string;
   weight?: IconWeight;
   /** A small accent dot (unread). */

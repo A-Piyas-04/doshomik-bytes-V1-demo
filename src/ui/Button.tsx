@@ -55,18 +55,22 @@ export function Button({
 }: ButtonProps) {
   const colors = useColors();
   const off = disabled && !loading;
-  const FG: Record<Kind, string> = { primary: colors.onAccent, practice: colors.onPractice, danger: colors.danger, ghost: colors.accent, secondary: colors.text };
+  const FG: Record<Kind, string> = { primary: colors.onPrimary, practice: colors.onPractice, danger: colors.danger, ghost: colors.accent, secondary: colors.text };
   const fg = off ? colors.textTertiary : FG[kind];
-  const face =
-    kind === 'ghost'
+  // RD's secondary button is compact and bordered (a thin warm outline on its own ledge) instead of
+  // the quiet fill; light and dark have no outline token, so they keep the fill.
+  const outline = kind === 'secondary' && !off ? colors.buttonOutline : null;
+  const face = outline
+    ? 'transparent'
+    : kind === 'ghost'
       ? 'transparent'
       : kind === 'primary' && !off
-        ? colors.accent
+        ? colors.primary
         : kind === 'practice' && !off
           ? colors.practice
           : // Secondary, danger and any disabled button: a quiet fill, no outline, so a screen of buttons isn't a screen of boxes.
             colors.elevated;
-  const ledge = kind === 'ghost' || off ? null : kind === 'primary' ? colors.accentEdge : kind === 'practice' ? colors.practiceEdge : colors.edge;
+  const ledge = kind === 'ghost' || off ? null : kind === 'primary' ? colors.primaryEdge : kind === 'practice' ? colors.practiceEdge : (outline ?? colors.edge);
   const height = size === 'lg' ? 52 : size === 'md' ? 44 : 36;
   const inactive = disabled || loading;
 
@@ -88,6 +92,7 @@ export function Button({
             style={[
               styles.face,
               { backgroundColor: face, paddingHorizontal: kind === 'ghost' ? space.sm : size === 'sm' ? space.md : space.lg },
+              outline ? { borderWidth: 1, borderColor: outline } : null,
               ledge ? { borderBottomColor: ledge, borderBottomWidth: down ? EDGE.pressed : EDGE.bottom, marginTop: down ? EDGE.bottom - EDGE.pressed : 0 } : null,
               down && !ledge ? styles.dimmed : null,
             ]}

@@ -761,6 +761,8 @@ export const bn: Record<MessageKey, string> = {
   'set.themeDark': 'ডার্ক',
   'set.themeLight': 'লাইট',
   'set.themeSystem': 'সিস্টেম',
+  'set.themeRd': 'RD',
+  'set.themeRdA11y': 'RD, একাডেমিক সম্পাদকীয় থিম',
   'set.interests': 'আপনার বিষয়',
   'set.savedPosts': 'সেভ করা পোস্ট',
   'set.private': 'প্রাইভেট অ্যাকাউন্ট',

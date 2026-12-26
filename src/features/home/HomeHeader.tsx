@@ -17,6 +17,8 @@ import { Tap } from '@/ui/Tap';
 const LOCKUPS = {
   dark: { en: require('../../../assets/brand/lockup-en-light.png'), bn: require('../../../assets/brand/lockup-bn-light.png') },
   light: { en: require('../../../assets/brand/lockup-en.png'), bn: require('../../../assets/brand/lockup-bn.png') },
+  // RD: the brand's own artwork, unchanged: the light lockup on parchment.
+  rd: { en: require('../../../assets/brand/lockup-en.png'), bn: require('../../../assets/brand/lockup-bn.png') },
 };
 /** The EN lockup is wide and short, the BN one taller; size both to the same visual weight. */
 const SIZE = { en: { width: 104, height: 28 }, bn: { width: 71, height: 33 } };

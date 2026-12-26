@@ -1,7 +1,8 @@
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
-import { useColorScheme } from 'react-native';
+import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react';
+import { useColorScheme, type TextStyle } from 'react-native';
 import { usePrefs } from '@/lib/prefs';
-import { palettes, type Palette, type SchemeName } from './tokens';
+import { displayFamily, fontFamily } from './fonts';
+import { isDarkScheme, palettes, type Palette, type SchemeName } from './tokens';
 
 interface Theme {
   scheme: SchemeName;
@@ -15,6 +16,7 @@ const RootThemeContext = createContext<Theme>({ scheme: 'dark', colors: palettes
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const preference = usePrefs((s) => s.theme);
   const system = useColorScheme();
+  // System follows the device between light and dark; RD is only ever chosen by name.
   const scheme: SchemeName = preference === 'system' ? (system === 'light' ? 'light' : 'dark') : preference;
   const value = useMemo(() => ({ scheme, colors: palettes[scheme] }), [scheme]);
   return (
@@ -51,7 +53,8 @@ export function ThemeScope({ scheme, colors, children }: { scheme: SchemeName; c
  */
 export function BlockScope({ children }: { children: ReactNode }) {
   const { scheme } = useTheme();
-  if (scheme === 'light') return <>{children}</>;
+  // Light and RD already write in dark ink on coloured faces.
+  if (!isDarkScheme(scheme)) return <>{children}</>;
   return (
     <ThemeScope scheme="light" colors={palettes.light}>
       {children}
@@ -72,4 +75,21 @@ export function PageScope({ children }: { children: ReactNode }) {
       {children}
     </ThemeScope>
   );
+}
+
+const FIGURE_DISPLAY: TextStyle = { fontFamily: displayFamily('latin') };
+const FIGURE_RD: TextStyle = { fontFamily: fontFamily('mono', 'medium', 'latin') };
+
+/**
+ * The paper brief's display face for a heading: Unbounded (Galada for Bangla), or in RD Newsreader,
+ * RD's one heading face. Reads the app's own scheme, so a light-scoped brief card in dark keeps it.
+ */
+export function useDisplayFamily(): (script: 'latin' | 'bengali') => string {
+  const rd = usePageScheme() === 'rd';
+  return useCallback((script: 'latin' | 'bengali') => displayFamily(script, rd), [rd]);
+}
+
+/** The face of a big figure in a brief (a metric, a step number): Unbounded, or in RD JetBrains Mono. */
+export function useFigureFace(): TextStyle {
+  return usePageScheme() === 'rd' ? FIGURE_RD : FIGURE_DISPLAY;
 }

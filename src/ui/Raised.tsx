@@ -48,7 +48,15 @@ interface RaisedProps {
  */
 export function Raised({ children, edge, face, style }: RaisedProps) {
   const colors = useColors();
-  return <View style={[styles.base, { borderColor: edge ?? colors.edge, backgroundColor: face ?? colors.surface }, style]}>{children}</View>;
+  return <View style={[styles.base, { borderColor: edge ?? colors.edge, backgroundColor: face ?? colors.surface }, cardShadow(colors.cardShadow), style]}>{children}</View>;
+}
+
+/**
+ * RD's soft layered shadow under a raised card, beside the ledge (the palette's `cardShadow`); no
+ * style at all in light and dark, which keep the ledge alone.
+ */
+export function cardShadow(shadow: string | null): ViewStyle | null {
+  return shadow ? { boxShadow: shadow } : null;
 }
 
 /** A raised surface you press. Disabled keeps the edge and stays still. */
@@ -63,6 +71,7 @@ export function RaisedTap({ edge, face, style, disabled, ...rest }: Omit<Pressab
       style={({ pressed }) => [
         styles.base,
         { borderColor: edge ?? colors.edge, backgroundColor: face ?? colors.surface },
+        cardShadow(colors.cardShadow),
         style,
         pressed && !disabled ? styles.pressed : null,
       ]}
