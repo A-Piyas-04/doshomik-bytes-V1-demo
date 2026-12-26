@@ -94,8 +94,9 @@ app screens ──▶ src/api/client.ts ──▶ src/demo/router.ts ──▶ h
   Summary, one without has Summary | Discussion. The section videos open from the play buttons in
   the Summary, as in the app (24 Dec 2026: the Breakdown tab and its "Trial" badge are gone). The
   file that differs from `apps/mobile` for this: `src/features/research/PaperScreen.tsx`.
-- **Progress redesign (demo first, 26 Dec 2026).** XP, Progress, the level collection, the alias
-  sheet, XP history and the level-up are redesigned here and not yet in `apps/mobile`. Only the
+- **Progress redesign (26 Dec 2026).** XP, Progress, the level collection, the alias sheet, XP
+  history and the level-up were redesigned here first and then copied to `apps/mobile` unchanged
+  (main repository `docs/frontend-implementation-notes.md` §51). Only the
   look changed: no XP rule, threshold, alias eligibility or API call. Progress runs in this order:
   level card, profile alias, level collection, ways to earn, recent XP (latest three).
   - Level card: the banner's dark face in a layered frame, with an amber back layer. The emblem
@@ -115,16 +116,8 @@ app screens ──▶ src/api/client.ts ──▶ src/demo/router.ts ──▶ h
   - Level-up: the emblem rises in depth over solid amber rays, with a "New alias unlocked" tag
     and fewer confetti pieces.
 
-  Files that differ from `apps/mobile` for this:
-  - everything in `src/features/xp/`; `LevelCard.tsx`, `LevelCollection.tsx` and
-    `ProgressParts.tsx` are new;
-  - `src/theme/areaColors.ts` (`PROGRESS_PAINT`);
-  - `src/ui/icons.ts` (`Trophy`);
-  - `src/shell/nav.ts` (`go.learn`);
-  - the new `xp.*` strings in `src/i18n/en.ts` and `bn.ts`.
-
-  To carry it to the app, copy these files across. `Emblem` gained `depth`/`cast` props and a
-  greyscale `locked` look, and the only other `Emblem` user (Notifications) is unchanged by them.
+  No file differs from `apps/mobile` for this any more: `src/features/xp/`, `PROGRESS_PAINT`,
+  `Trophy`, `go.learn` and the new `xp.*` strings are the same in both.
 - **The mock** (`src/demo/`) is a port of `apps/api`'s logic: visibility and privacy rules,
   pagination, validation errors, XP rules with daily caps in Dhaka time, level-ups and titles,
   practice streaks, quiz scoring, learn-first readiness, search ranking and suggestions. A request
