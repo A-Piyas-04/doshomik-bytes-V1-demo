@@ -1,6 +1,6 @@
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
-import Svg, { Defs, Line, Pattern, Rect } from 'react-native-svg';
+import Svg, { Line } from 'react-native-svg';
 import type { Level } from '@/api/types';
 import { useLang, useT } from '@/i18n';
 import { PROGRESS_PAINT, type ColorBlock } from '@/theme/areaColors';
@@ -41,7 +41,9 @@ export function LevelCollection({ levels, current, next, toGo }: { levels: Level
       {rows.map((row, r) => (
         <View key={r} style={styles.row}>
           {row.map((level) => (
-            <LevelTile key={level.level} level={level} state={stateOf(level.level)} toGo={level.level === next ? toGo : null} />
+            <View key={level.level} style={styles.tileSlot}>
+              <LevelTile level={level} state={stateOf(level.level)} toGo={level.level === next ? toGo : null} />
+            </View>
           ))}
           {Array.from({ length: COLUMNS - row.length }, (_, i) => (
             <View key={`gap-${i}`} style={styles.tileSlot} />
@@ -63,26 +65,55 @@ function LevelTile({ level, state, toGo }: { level: Level; state: TileState; toG
   const locked = state === 'locked';
 
   const frame: Record<TileState, ViewStyle> = {
-    earned: { backgroundColor: colors.surface, borderColor: colors.edge, borderWidth: EDGE.side, borderBottomWidth: EDGE.bottom },
-    current: { backgroundColor: colors.surface, borderColor: colors.accent, borderBottomColor: colors.accentEdge, borderWidth: 2, borderBottomWidth: EDGE.bottom + LIFT, marginTop: -LIFT },
-    next: { backgroundColor: amber.face, borderColor: amber.edge, borderWidth: BLOCK.side, borderBottomWidth: BLOCK.bottom },
+    earned: {
+      backgroundColor: colors.surface,
+      borderColor: colors.edge,
+      borderWidth: EDGE.side,
+      borderBottomWidth: EDGE.bottom,
+    },
+    current: {
+      backgroundColor: colors.surface,
+      borderColor: colors.accent,
+      borderBottomColor: colors.accentEdge,
+      borderWidth: 2,
+      borderBottomWidth: EDGE.bottom + LIFT,
+      marginTop: -LIFT,
+    },
+    next: {
+      backgroundColor: amber.face,
+      borderColor: amber.edge,
+      borderWidth: BLOCK.side,
+      borderBottomWidth: BLOCK.bottom,
+    },
     // Flat: no ledge at all, so it reads as not yet risen out of the page.
-    locked: { backgroundColor: paint.lockedFace, borderColor: paint.lockedEdge, borderWidth: EDGE.side, borderBottomWidth: EDGE.side },
+    locked: {
+      backgroundColor: paint.lockedFace,
+      borderColor: paint.lockedEdge,
+      borderWidth: EDGE.side,
+      borderBottomWidth: EDGE.side,
+    },
   };
   const ink = state === 'next' ? amber.text : locked ? colors.textSecondary : colors.text;
   const soft = state === 'next' ? amber.soft : colors.textSecondary;
   const stateLabel =
-    state === 'next' && toGo !== null ? t('xp.toGo', { n: toGo }) : t(state === 'current' ? 'xp.state.current' : state === 'locked' ? 'xp.state.locked' : 'xp.state.earned');
+    state === 'next' && toGo !== null
+      ? t('xp.toGo', { n: toGo })
+      : t(state === 'current' ? 'xp.state.current' : state === 'locked' ? 'xp.state.locked' : 'xp.state.earned');
 
   return (
     <Animated.View
       entering={FadeIn.duration(240)}
-      style={[styles.tileSlot, styles.tile, frame[state]]}
+      style={[styles.tile, frame[state]]}
       accessible
-      accessibilityLabel={t('xp.tileA11y', { n: level.level, alias: name, xp: level.min_xp, state: stateLabel })}
+      accessibilityLabel={t('xp.tileA11y', {
+        n: level.level,
+        alias: name,
+        xp: level.min_xp,
+        state: stateLabel,
+      })}
       accessibilityState={{ selected: state === 'current', disabled: locked }}
     >
-      {locked ? <Hatch id={`hatch-${level.level}`} color={paint.lockedHatch} /> : null}
+      {locked ? <Hatch color={paint.lockedHatch} /> : null}
       <AppText variant="meta" style={{ color: state === 'current' ? colors.accent : soft }}>
         {t('xp.levelN', { n: level.level })}
       </AppText>
@@ -90,9 +121,18 @@ function LevelTile({ level, state, toGo }: { level: Level; state: TileState; toG
         <Emblem slug={level.title.slug} level={level.level} size={EMBLEM} locked={locked} depth={!locked} />
         {locked ? <Padlock lock={paint.lock} /> : null}
       </View>
-      <AppText variant="label" weight="bold" align="center" style={[styles.name, { color: ink, minHeight: 2 * (hasBengali(name) ? type.label.bnLine : type.label.line) }]}>
-        {name}
-      </AppText>
+      <View
+        style={[
+          styles.name,
+          {
+            minHeight: 2 * (hasBengali(name) ? type.label.bnLine : type.label.line),
+          },
+        ]}
+      >
+        <AppText variant="label" weight="bold" align="center" style={{ color: ink }}>
+          {name}
+        </AppText>
+      </View>
       <AppText variant="mono" align="center" style={{ color: soft }}>
         {`${level.min_xp} XP`}
       </AppText>
@@ -142,16 +182,20 @@ function Padlock({ lock }: { lock: { face: string; edge: string; glyph: string }
   );
 }
 
-/** Thin diagonal lines across a locked tile, under its content. */
-function Hatch({ id, color }: { id: string; color: string }) {
+/** The hatching's reach: more than any tile, which clips it to its own corners. */
+const HATCH = 320;
+const HATCH_LINES = Array.from({ length: Math.ceil((2 * HATCH) / 9) }, (_, i) => i * 9 - HATCH);
+
+/**
+ * Thin diagonal lines across a locked tile, under its content. Plain lines, not an SVG pattern:
+ * a rotated pattern shows seams between its cells on the web.
+ */
+function Hatch({ color }: { color: string }) {
   return (
-    <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Defs>
-        <Pattern id={id} patternUnits="userSpaceOnUse" width={7} height={7} patternTransform="rotate(45)">
-          <Line x1={0} y1={0} x2={0} y2={7} stroke={color} strokeWidth={2} />
-        </Pattern>
-      </Defs>
-      <Rect x={0} y={0} width="100%" height="100%" fill={`url(#${id})`} />
+    <Svg style={styles.hatch} width={HATCH} height={HATCH} pointerEvents="none">
+      {HATCH_LINES.map((x) => (
+        <Line key={x} x1={x} y1={HATCH} x2={x + HATCH} y2={0} stroke={color} strokeWidth={2} />
+      ))}
     </Svg>
   );
 }
@@ -159,13 +203,45 @@ function Hatch({ id, color }: { id: string; color: string }) {
 const styles = StyleSheet.create({
   grid: { paddingHorizontal: layout.screenPadding, gap: GAP },
   row: { flexDirection: 'row', alignItems: 'stretch', gap: GAP },
-  tileSlot: { flex: 1, minWidth: 0 },
-  tile: { alignItems: 'center', gap: space.xs, borderRadius: radius.sm, paddingHorizontal: space.xs + 2, paddingTop: space.sm, paddingBottom: space.sm, overflow: 'hidden' },
+  // Each tile fills a bare slot with a zero basis, so every column is one width whatever the
+  // tile's padding, rim or content.
+  tileSlot: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },
+  tile: {
+    flexGrow: 1,
+    alignItems: 'center',
+    gap: space.xs,
+    borderRadius: radius.sm,
+    paddingHorizontal: space.xs + 2,
+    paddingTop: space.sm,
+    paddingBottom: space.sm,
+    overflow: 'hidden',
+  },
   emblem: { width: EMBLEM, height: EMBLEM, marginVertical: space.xxs },
   // Two lines' room (set inline, per script), so every tile keeps one shape whatever its name.
-  name: { textAlignVertical: 'center' },
-  status: { marginTop: 'auto', minHeight: 18, justifyContent: 'center', alignItems: 'center' },
+  name: { alignSelf: 'stretch', justifyContent: 'center' },
+  status: {
+    marginTop: 'auto',
+    minHeight: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   statusLine: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  tag: { borderRadius: radius.xs, paddingHorizontal: space.xs + 2, paddingVertical: 2 },
-  padlock: { position: 'absolute', right: -4, bottom: -2, width: 20, height: 20, borderRadius: radius.xs, borderWidth: 1, borderBottomWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
+  tag: {
+    borderRadius: radius.xs,
+    paddingHorizontal: space.xs + 2,
+    paddingVertical: 2,
+  },
+  hatch: { position: 'absolute', top: 0, left: 0 },
+  padlock: {
+    position: 'absolute',
+    right: -4,
+    bottom: -2,
+    width: 20,
+    height: 20,
+    borderRadius: radius.xs,
+    borderWidth: 1,
+    borderBottomWidth: 2.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

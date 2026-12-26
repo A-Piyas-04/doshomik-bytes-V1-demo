@@ -17,9 +17,9 @@ import { localName } from './xp-text';
 import { EDGE } from '@/ui/Raised';
 import { useDialogMotion } from '@/ui/usePresence';
 
-const EMBLEM_SIZE = 120;
-/** The amber rays behind the emblem reach this far past it on every side. */
-const RAYS = 176;
+const EMBLEM_SIZE = 108;
+/** The square the amber rays behind the emblem fill; the panel keeps it clear of the text. */
+const RAYS = 164;
 
 /**
  * The level-up moment: a centred dialog with the new alias's emblem, standing in depth, which rises
@@ -155,8 +155,8 @@ const styles = StyleSheet.create({
     paddingTop: space.xxl,
     paddingBottom: space.lg,
   },
-  emblem: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center', width: RAYS, height: RAYS - 24, marginTop: space.xs },
-  rays: { position: 'absolute', width: RAYS, height: RAYS, top: -12, left: 0 },
+  emblem: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center', width: RAYS, height: RAYS, marginTop: space.xs, marginBottom: space.xs },
+  rays: { position: 'absolute', width: RAYS, height: RAYS, top: 0, left: 0 },
   alias: { marginTop: space.xxs },
   newAlias: { alignSelf: 'center', borderRadius: radius.xs, borderWidth: 1, borderBottomWidth: 2, paddingHorizontal: space.sm, paddingVertical: 2, marginTop: space.xs, marginBottom: space.sm },
   actions: { gap: space.xs, marginTop: space.xl },
@@ -173,7 +173,7 @@ function Rays({ color, edge }: { color: string; edge: string }) {
     const a = (i * 30 * Math.PI) / 180;
     const w = (7 * Math.PI) / 180;
     const inner = c * 0.42;
-    const outer = c * (i % 2 ? 0.86 : 1);
+    const outer = c * (i % 2 ? 0.82 : 0.97);
     const p = (r: number, ang: number) => `${(c + r * Math.cos(ang)).toFixed(1)},${(c + r * Math.sin(ang)).toFixed(1)}`;
     return { points: `${p(inner, a - w)} ${p(outer, a)} ${p(inner, a + w)}`, fill: i % 2 ? color : edge };
   });

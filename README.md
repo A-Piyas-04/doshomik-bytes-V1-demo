@@ -94,6 +94,37 @@ app screens ──▶ src/api/client.ts ──▶ src/demo/router.ts ──▶ h
   Summary, one without has Summary | Discussion. The section videos open from the play buttons in
   the Summary, as in the app (24 Dec 2026: the Breakdown tab and its "Trial" badge are gone). The
   file that differs from `apps/mobile` for this: `src/features/research/PaperScreen.tsx`.
+- **Progress redesign (demo first, 26 Dec 2026).** XP, Progress, the level collection, the alias
+  sheet, XP history and the level-up are redesigned here and not yet in `apps/mobile`. Only the
+  look changed: no XP rule, threshold, alias eligibility or API call. Progress runs in this order:
+  level card, profile alias, level collection, ways to earn, recent XP (latest three).
+  - Level card: the banner's dark face in a layered frame, with an amber back layer. The emblem
+    stands in depth. The bar names the next alias, the XP it needs and what is left. At the top
+    level an amber "Every level collected" plate replaces the bar.
+  - Level collection: a three-column grid of equal tiles in four states. Earned has a check;
+    current is raised on a teal rim and marked "Current"; next is the amber tone block with the
+    XP still to go. Locked is flat grey with diagonal hatching, a greyscale emblem, a padlock and
+    "Locked".
+  - Ways to earn: every rule in three raised panels: Learning, Practice, Quizzes & exams. A rule
+    goes to a panel by its code, so a new rule still shows.
+  - Alias sheet: "Your level's alias" as a full-width card, then a two-column grid. Team aliases
+    sit under "Special aliases" on amber. The subtitle keeps the earned level apart from the alias
+    shown.
+  - History: grouped by day with each day's XP total and no per-row times. A level reached is an
+    amber achievement card.
+  - Level-up: the emblem rises in depth over solid amber rays, with a "New alias unlocked" tag
+    and fewer confetti pieces.
+
+  Files that differ from `apps/mobile` for this:
+  - everything in `src/features/xp/`; `LevelCard.tsx`, `LevelCollection.tsx` and
+    `ProgressParts.tsx` are new;
+  - `src/theme/areaColors.ts` (`PROGRESS_PAINT`);
+  - `src/ui/icons.ts` (`Trophy`);
+  - `src/shell/nav.ts` (`go.learn`);
+  - the new `xp.*` strings in `src/i18n/en.ts` and `bn.ts`.
+
+  To carry it to the app, copy these files across. `Emblem` gained `depth`/`cast` props and a
+  greyscale `locked` look, and the only other `Emblem` user (Notifications) is unchanged by them.
 - **The mock** (`src/demo/`) is a port of `apps/api`'s logic: visibility and privacy rules,
   pagination, validation errors, XP rules with daily caps in Dhaka time, level-ups and titles,
   practice streaks, quiz scoring, learn-first readiness, search ranking and suggestions. A request
