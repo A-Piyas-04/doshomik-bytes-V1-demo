@@ -88,6 +88,7 @@ export { WifiHighIcon as WifiHigh } from 'phosphor-react-native/src/icons/WifiHi
 export { WifiSlashIcon as WifiSlash } from 'phosphor-react-native/src/icons/WifiSlash';
 export { XCircleIcon as XCircle } from 'phosphor-react-native/src/icons/XCircle';
 export { TargetIcon as Target } from 'phosphor-react-native/src/icons/Target';
+export { TrophyIcon as Trophy } from 'phosphor-react-native/src/icons/Trophy';
 export { XIcon as X } from 'phosphor-react-native/src/icons/X';
 // Alias emblems (features/xp/emblems.ts): one glyph per level alias.
 export { BinocularsIcon as Binoculars } from 'phosphor-react-native/src/icons/Binoculars';

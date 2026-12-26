@@ -3,29 +3,36 @@ import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { HeldTitle, XpEvent } from '@/api/types';
 import { useMyTitles, useXpEvents } from '@/api/xp';
-import { relativeTime, useLang, useT } from '@/i18n';
+import { useLang, useT } from '@/i18n';
+import { useToneBlock } from '@/theme/area';
 import { useColors } from '@/theme/theme';
-import { layout, space } from '@/theme/tokens';
+import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { ListFooter } from '@/ui/Bits';
 import { Sparkle } from '@/ui/icons';
+import { block, EDGE } from '@/ui/Raised';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
-import { EDGE } from '@/ui/Raised';
 import { Emblem } from './Emblem';
-import { AMOUNT_WIDTH, XpEventRow } from './ProgressScreen';
+import { XpEventRow } from './ProgressParts';
 import { byDay, localName } from './xp-text';
 
 type Entry = { kind: 'event'; at: number; iso: string; event: XpEvent } | { kind: 'milestone'; at: number; iso: string; title: HeldTitle };
-type Row = { kind: 'day'; label: string } | (Entry & { first: boolean; last: boolean });
+type Row =
+  | { kind: 'day'; label: string; total: number }
+  | { kind: 'event'; event: XpEvent; first: boolean; last: boolean }
+  | { kind: 'milestone'; title: HeldTitle };
 
 /**
- * Every award, newest first, under day headers, with the levels and aliases reached placed where
- * they happened (from each alias's unlock time). An alias shows once the loaded awards reach back
- * to it, so it never sits out of order above awards still to load. Each day is one white sheet:
- * a hairline above its first row, hairlines between rows, and the 3 dp ledge under its last row
- * (never a ledge per row, which would read as a stack of cards).
+ * Every award, newest first, grouped by day under a head with the day's XP total, with the levels and
+ * aliases reached placed where they happened (from each alias's unlock time). An alias shows once the
+ * loaded awards reach back to it, so it never sits out of order above awards still to load.
+ *
+ * A day's awards sit in one raised panel (a rim round the run, hairlines between rows, the 3 dp
+ * ledge under its last row), so a day reads as one unit, not a stack of cards. A level reached
+ * breaks the run as an amber achievement card with its emblem. No row repeats the time: the day
+ * head already says when.
  */
 export function XpHistoryScreen() {
   const t = useT();
@@ -48,10 +55,20 @@ export function XpHistoryScreen() {
     }
     // Newest first; a level reached sits above the award that reached it (same moment).
     entries.sort((a, b) => b.at - a.at || (a.kind === b.kind ? 0 : a.kind === 'milestone' ? -1 : 1));
-    return byDay(entries, (entry) => entry.iso, lang).flatMap((day) => [
-      { kind: 'day' as const, label: day.label },
-      ...day.items.map((entry, index) => ({ ...entry, first: index === 0, last: index === day.items.length - 1 })),
-    ]);
+    return byDay(entries, (entry) => entry.iso, lang).flatMap((day) => {
+      const total = day.items.reduce((sum, entry) => sum + (entry.kind === 'event' ? entry.event.amount : 0), 0);
+      const out: Row[] = [{ kind: 'day', label: day.label, total }];
+      day.items.forEach((entry, index) => {
+        if (entry.kind === 'milestone') {
+          out.push({ kind: 'milestone', title: entry.title });
+          return;
+        }
+        const before = day.items[index - 1];
+        const after = day.items[index + 1];
+        out.push({ kind: 'event', event: entry.event, first: before?.kind !== 'event', last: after?.kind !== 'event' });
+      });
+      return out;
+    });
   }, [events.items, events.data, events.hasNextPage, titles.data, lang]);
 
   return (
@@ -63,19 +80,19 @@ export function XpHistoryScreen() {
         getItemType={(row) => row.kind}
         renderItem={({ item }) =>
           item.kind === 'day' ? (
-            <AppText variant="meta" tone="textTertiary" style={styles.day} accessibilityRole="header">
-              {item.label}
-            </AppText>
+            <DayHead label={item.label} total={item.total} />
+          ) : item.kind === 'milestone' ? (
+            <MilestoneCard title={item.title} />
           ) : (
             <View
               style={[
                 styles.row,
-                { backgroundColor: colors.surface, borderBottomColor: colors.divider },
-                item.first ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border } : null,
-                item.last ? { borderBottomWidth: EDGE.bottom, borderBottomColor: colors.edge } : null,
+                { backgroundColor: colors.surface, borderColor: colors.edge },
+                item.first ? styles.rowFirst : { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider },
+                item.last ? styles.rowLast : null,
               ]}
             >
-              {item.kind === 'event' ? <XpEventRow event={item.event} /> : <MilestoneRow title={item.title} />}
+              <XpEventRow event={item.event} />
             </View>
           )
         }
@@ -95,27 +112,47 @@ export function XpHistoryScreen() {
   );
 }
 
-/** A level reached (or an alias from the team): its emblem in the amount column, then the alias. */
-function MilestoneRow({ title }: { title: HeldTitle }) {
+/** A day's name and what it earned in all. */
+function DayHead({ label, total }: { label: string; total: number }) {
   const t = useT();
-  const lang = useLang();
   const colors = useColors();
   return (
-    <View style={styles.milestone}>
-      <View style={styles.mark}>
-        <Emblem slug={title.slug} level={title.level} size={32} />
-      </View>
-      <View style={styles.flex}>
-        <AppText variant="bodyStrong" style={{ color: colors.highlightText }} numberOfLines={1}>
-          {localName(title, lang)}
-        </AppText>
-        <AppText variant="caption" tone="textSecondary">
-          {title.level !== null ? t('xp.reachedLevel', { n: title.level }) : t('xp.fromTeam')}
-        </AppText>
-      </View>
-      <AppText variant="caption" tone="textTertiary" style={styles.when}>
-        {relativeTime(title.unlocked_at, lang)}
+    <View style={styles.day} accessible accessibilityRole="header" accessibilityLabel={t('xp.dayTotal', { n: total, day: label })}>
+      <AppText variant="bodyStrong" style={styles.flex}>
+        {label}
       </AppText>
+      {total !== 0 ? (
+        <AppText variant="mono" weight="bold" style={{ color: total > 0 ? colors.highlightText : colors.danger }}>
+          {total > 0 ? `+${total} XP` : `${total} XP`}
+        </AppText>
+      ) : null}
+    </View>
+  );
+}
+
+/** A level reached (or an alias from the team): an amber achievement card with its emblem in depth. */
+function MilestoneCard({ title }: { title: HeldTitle }) {
+  const t = useT();
+  const lang = useLang();
+  const amber = useToneBlock('highlight');
+  const alias = localName(title, lang);
+  const kicker = title.level !== null ? t('xp.reachedLevel', { n: title.level }) : t('xp.teamAward');
+  return (
+    <View style={[styles.milestone, block(amber.face, amber.edge)]} accessible accessibilityLabel={`${kicker}: ${alias}`}>
+      <Emblem slug={title.slug} level={title.level} size={48} depth cast={amber.edge} />
+      <View style={styles.flex}>
+        <AppText variant="meta" style={{ color: amber.soft }}>
+          {kicker}
+        </AppText>
+        <AppText variant="title" style={{ color: amber.text }}>
+          {alias}
+        </AppText>
+        {title.level !== null ? (
+          <AppText variant="caption" style={{ color: amber.soft }}>
+            {t('xp.newAlias')}
+          </AppText>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -123,9 +160,11 @@ function MilestoneRow({ title }: { title: HeldTitle }) {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
-  day: { paddingHorizontal: layout.screenPadding, paddingTop: space.xl, paddingBottom: space.sm },
-  row: { borderBottomWidth: StyleSheet.hairlineWidth },
-  milestone: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: layout.screenPadding, paddingVertical: space.md },
-  mark: { width: AMOUNT_WIDTH },
-  when: { marginLeft: space.sm },
+  day: { flexDirection: 'row', alignItems: 'baseline', paddingHorizontal: layout.screenPadding, paddingTop: space.xl, paddingBottom: space.sm },
+  // One panel per run of awards: the rim on the sides, the top rim and corners on its first row,
+  // the ledge and corners under its last.
+  row: { marginHorizontal: layout.screenPadding, borderLeftWidth: EDGE.side, borderRightWidth: EDGE.side },
+  rowFirst: { borderTopWidth: EDGE.side, borderTopLeftRadius: radius.md, borderTopRightRadius: radius.md },
+  rowLast: { borderBottomWidth: EDGE.bottom, borderBottomLeftRadius: radius.md, borderBottomRightRadius: radius.md, marginBottom: space.sm },
+  milestone: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginHorizontal: layout.screenPadding, marginBottom: space.sm, borderRadius: radius.md, paddingHorizontal: space.md, paddingVertical: space.md },
 });

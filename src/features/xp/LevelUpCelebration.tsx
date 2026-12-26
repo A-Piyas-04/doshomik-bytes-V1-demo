@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Modal, Pressable, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import Svg, { Polygon } from 'react-native-svg';
 import type { TitleRef } from '@/api/types';
 import { dismissLevelUp, useLevelUp, useMyXp, useSetTitle } from '@/api/xp';
 import { useLang, useT } from '@/i18n';
 import { go } from '@/shell/nav';
 import { useColors } from '@/theme/theme';
+import { useToneBlock } from '@/theme/area';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
@@ -15,12 +17,16 @@ import { localName } from './xp-text';
 import { EDGE } from '@/ui/Raised';
 import { useDialogMotion } from '@/ui/usePresence';
 
-const EMBLEM_SIZE = 112;
+const EMBLEM_SIZE = 120;
+/** The amber rays behind the emblem reach this far past it on every side. */
+const RAYS = 176;
 
 /**
- * The level-up moment: a centred dialog with the new alias's emblem, which springs in from small
- * while one burst of confetti rises from it. With reduced motion on, it simply appears. Mounted
- * once at the root; onXpGain opens it, and a practice session holds it until its results.
+ * The level-up moment: a centred dialog with the new alias's emblem, standing in depth, which rises
+ * from below and springs to full size while a ring of solid amber rays opens behind it and one small
+ * burst of confetti rises from it. Then the level, the alias, and that the alias is now yours. It is
+ * short and never waits on you: a tap anywhere closes it. With reduced motion on, it simply appears.
+ * Mounted once at the root; onXpGain opens it, and a practice session holds it until its results.
  *
  * Most people show their level's alias automatically, so the new one is already on their profile;
  * someone who picked another alias is offered the new one instead.
@@ -42,6 +48,7 @@ function Celebration({ level, title, motion }: { level: number; title: TitleRef;
   const t = useT();
   const lang = useLang();
   const colors = useColors();
+  const amber = useToneBlock('highlight');
   const reduced = useReducedMotion();
   const mine = useMyXp();
   const setTitle = useSetTitle();
@@ -50,12 +57,20 @@ function Celebration({ level, title, motion }: { level: number; title: TitleRef;
   // The emblem's centre in the panel, measured, so the burst starts there in either language.
   const [origin, setOrigin] = useState<number | null>(null);
 
-  // The badge's entrance: from small and a little turned, a spring to rest.
+  // The badge's entrance: up from below and from small, a little turned, a spring to rest. The rays
+  // open behind it a beat later and turn a few degrees as they settle.
   const pop = useSharedValue(reduced ? 1 : 0.4);
+  const rays = useSharedValue(reduced ? 1 : 0);
   useEffect(() => {
-    if (!reduced) pop.set(withDelay(80, withSpring(1, { damping: 9, stiffness: 170 })));
-  }, [reduced, pop]);
-  const popStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, pop.get() * 1.6), transform: [{ scale: pop.get() }, { rotate: `${(1 - pop.get()) * -18}deg` }] }));
+    if (reduced) return;
+    pop.set(withDelay(80, withSpring(1, { damping: 10, stiffness: 170 })));
+    rays.set(withDelay(220, withTiming(1, { duration: 900, easing: Easing.out(Easing.cubic) })));
+  }, [reduced, pop, rays]);
+  const popStyle = useAnimatedStyle(() => ({
+    opacity: Math.min(1, pop.get() * 1.6),
+    transform: [{ translateY: (1 - pop.get()) * 40 }, { scale: pop.get() }, { rotate: `${(1 - pop.get()) * -14}deg` }],
+  }));
+  const rayStyle = useAnimatedStyle(() => ({ opacity: rays.get(), transform: [{ scale: 0.6 + 0.4 * rays.get() }, { rotate: `${rays.get() * 12}deg` }] }));
 
   useEffect(() => {
     AccessibilityInfo.announceForAccessibility(t('xp.levelUpA11y', { n: level, alias }));
@@ -81,15 +96,25 @@ function Celebration({ level, title, motion }: { level: number; title: TitleRef;
             <AppText variant="title" align="center" accessibilityRole="header">
               {t('xp.congrats')}
             </AppText>
-            <Animated.View style={[styles.emblem, popStyle]} onLayout={(e) => setOrigin(e.nativeEvent.layout.y + e.nativeEvent.layout.height / 2)}>
-              <Emblem slug={title.slug} level={level} size={EMBLEM_SIZE} />
-            </Animated.View>
+            <View style={styles.emblem} onLayout={(e) => setOrigin(e.nativeEvent.layout.y + e.nativeEvent.layout.height / 2)}>
+              <Animated.View style={[styles.rays, rayStyle]} pointerEvents="none">
+                <Rays color={amber.face} edge={amber.back} />
+              </Animated.View>
+              <Animated.View style={popStyle}>
+                <Emblem slug={title.slug} level={level} size={EMBLEM_SIZE} depth cast={colors.edge} />
+              </Animated.View>
+            </View>
             <AppText variant="meta" align="center" style={{ color: colors.highlightText }}>
               {t('xp.levelN', { n: level })}
             </AppText>
             <AppText variant="display" align="center" style={styles.alias}>
               {alias}
             </AppText>
+            <View style={[styles.newAlias, { backgroundColor: amber.face, borderColor: amber.edge }]}>
+              <AppText variant="micro" style={{ color: amber.text }}>
+                {t('xp.newAlias')}
+              </AppText>
+            </View>
             <AppText variant="body" tone="textSecondary" align="center">
               {automatic ? t('xp.levelUpShown') : t('xp.levelUpBody')}
             </AppText>
@@ -130,8 +155,33 @@ const styles = StyleSheet.create({
     paddingTop: space.xxl,
     paddingBottom: space.lg,
   },
-  emblem: { alignSelf: 'center', marginTop: space.lg, marginBottom: space.md },
-  alias: { marginTop: space.xxs, marginBottom: space.xs },
+  emblem: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center', width: RAYS, height: RAYS - 24, marginTop: space.xs },
+  rays: { position: 'absolute', width: RAYS, height: RAYS, top: -12, left: 0 },
+  alias: { marginTop: space.xxs },
+  newAlias: { alignSelf: 'center', borderRadius: radius.xs, borderWidth: 1, borderBottomWidth: 2, paddingHorizontal: space.sm, paddingVertical: 2, marginTop: space.xs, marginBottom: space.sm },
   actions: { gap: space.xs, marginTop: space.xl },
   burst: { position: 'absolute', left: '50%', width: 0, height: 0 },
 });
+
+/**
+ * Twelve solid amber rays round the emblem, alternating the block's face and its full amber, with
+ * no glow and no fade: the reward colour, drawn as a printed sunburst.
+ */
+function Rays({ color, edge }: { color: string; edge: string }) {
+  const c = RAYS / 2;
+  const rays = Array.from({ length: 12 }, (_, i) => {
+    const a = (i * 30 * Math.PI) / 180;
+    const w = (7 * Math.PI) / 180;
+    const inner = c * 0.42;
+    const outer = c * (i % 2 ? 0.86 : 1);
+    const p = (r: number, ang: number) => `${(c + r * Math.cos(ang)).toFixed(1)},${(c + r * Math.sin(ang)).toFixed(1)}`;
+    return { points: `${p(inner, a - w)} ${p(outer, a)} ${p(inner, a + w)}`, fill: i % 2 ? color : edge };
+  });
+  return (
+    <Svg width={RAYS} height={RAYS}>
+      {rays.map((ray, i) => (
+        <Polygon key={i} points={ray.points} fill={ray.fill} />
+      ))}
+    </Svg>
+  );
+}

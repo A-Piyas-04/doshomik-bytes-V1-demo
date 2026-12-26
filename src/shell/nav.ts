@@ -68,6 +68,8 @@ export const go = {
   image: (url: string) => router.push({ pathname: '/viewer', params: { url } }),
   create: (kind: 'text' | 'image' | 'reel') => router.push(`/create/${kind}`),
   explore: () => router.navigate('/explore'),
+  /** The Learn tab, from elsewhere (Progress's first-XP prompt). */
+  learn: () => router.navigate('/learn'),
   /** The Research tab (trending papers), from elsewhere. */
   research: () => router.navigate('/research'),
 };

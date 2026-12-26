@@ -83,16 +83,21 @@ export interface EmblemPaint {
   /** The glyph's inner wash at 40 dp and up (duotone). None: the glyph stays line art. */
   wash?: { color: string; opacity: number };
   ribbon?: string;
+  /** The emblem's side when it stands in depth (Progress): a deeper shade of its rim. */
+  depth: string;
 }
 
 const { ink, snow, mint, teal, deepTeal, amber } = brandColors;
+/** The sides of an emblem in depth: the deeper teal of the primary button's ledge, the XP block's amber edge. */
+const TEAL_SIDE = '#075E6B';
+const AMBER_SIDE = '#956A13';
 
 export const EMBLEM_PAINT: Record<EmblemTier | 'team', EmblemPaint> = {
   // Each wash is a palette colour that stays clean on its fill; a gold wash on the dark tiers
   // turns olive or brown, so tier 3 darkens with ink and tier 4 keeps pure gold line art.
-  1: { fill: snow, rim: teal, line: teal, lineOpacity: 0.35, mark: teal, wash: { color: mint, opacity: 0.45 } },
-  2: { fill: mint, rim: teal, line: snow, lineOpacity: 0.7, mark: ink, wash: { color: snow, opacity: 0.55 } },
-  3: { fill: deepTeal, rim: amber, line: amber, lineOpacity: 0.55, mark: amber, wash: { color: ink, opacity: 0.35 } },
-  4: { fill: ink, rim: amber, line: amber, lineOpacity: 0.55, mark: amber },
-  team: { fill: amber, rim: amber, line: ink, lineOpacity: 0.3, mark: ink, ribbon: deepTeal },
+  1: { fill: snow, rim: teal, line: teal, lineOpacity: 0.35, mark: teal, wash: { color: mint, opacity: 0.45 }, depth: TEAL_SIDE },
+  2: { fill: mint, rim: teal, line: snow, lineOpacity: 0.7, mark: ink, wash: { color: snow, opacity: 0.55 }, depth: TEAL_SIDE },
+  3: { fill: deepTeal, rim: amber, line: amber, lineOpacity: 0.55, mark: amber, wash: { color: ink, opacity: 0.35 }, depth: AMBER_SIDE },
+  4: { fill: ink, rim: amber, line: amber, lineOpacity: 0.55, mark: amber, depth: AMBER_SIDE },
+  team: { fill: amber, rim: amber, line: ink, lineOpacity: 0.3, mark: ink, ribbon: deepTeal, depth: AMBER_SIDE },
 };

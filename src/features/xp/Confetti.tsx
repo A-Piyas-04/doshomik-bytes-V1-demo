@@ -4,7 +4,8 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming, type Sh
 import { useTheme } from '@/theme/theme';
 import { brandColors, type SchemeName } from '@/theme/tokens';
 
-const PIECES = 32;
+// Restrained: enough to read as a celebration, few enough not to fill the screen.
+const PIECES = 22;
 const DURATION = 1800;
 /** Pull of gravity over the whole run, in dp (the burst's own time runs 0 → 1). */
 const GRAVITY = 950;

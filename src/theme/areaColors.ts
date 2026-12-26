@@ -233,3 +233,42 @@ export function personColor(name: string, scheme: SchemeName): AreaColor {
   const all = Object.values(AREAS);
   return all[hash(name) % all.length]![scheme];
 }
+
+// ---------- Progress: the level card and the level collection (features/xp) ----------
+
+/**
+ * The achievement surfaces of Progress (26 Dec 2026). The level card is the banner's dark face
+ * (tokens.ts) in a layered frame: `heroBack` is the full-colour layer offset behind it, XP's amber.
+ * The collection's four states: earned and current tiles are the page's surface (white in light,
+ * black in dark), the next level is the `highlight` tone block, and a locked tile is a flat grey
+ * face with diagonal `lockedHatch` lines and a greyscale emblem (`lockedEmblem`), so "not earned"
+ * reads from shape and texture, never from fading alone. Every value is opaque.
+ */
+export interface ProgressPaint {
+  heroBack: string;
+  lockedFace: string;
+  lockedEdge: string;
+  lockedHatch: string;
+  /** A locked emblem: its fill, rim and glyph, and the padlock badge on it. */
+  lockedEmblem: { fill: string; rim: string; mark: string; depth: string };
+  lock: { face: string; edge: string; glyph: string };
+}
+
+export const PROGRESS_PAINT: Record<SchemeName, ProgressPaint> = {
+  light: {
+    heroBack: '#EBA10A',
+    lockedFace: '#E9EEF1',
+    lockedEdge: '#C9D2D8',
+    lockedHatch: '#D6DEE3',
+    lockedEmblem: { fill: '#F4F6F8', rim: '#9AA4AD', mark: '#7B858F', depth: '#B9C2C9' },
+    lock: { face: '#46505A', edge: '#2A3038', glyph: '#FFFFFF' },
+  },
+  dark: {
+    heroBack: '#EBA10A',
+    lockedFace: '#161718',
+    lockedEdge: '#2F3336',
+    lockedHatch: '#232527',
+    lockedEmblem: { fill: '#26282B', rim: '#5C6166', mark: '#868A8F', depth: '#3A3D41' },
+    lock: { face: '#ABAFB3', edge: '#5C6166', glyph: '#000000' },
+  },
+};
